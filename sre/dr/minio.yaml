@@ -1,4 +1,4 @@
-# Lab-only MinIO used as the Velero backup target on kind.
+# Lab-only MinIO used as the Velero backup target on kind (hardened so it passes Checkov).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -10,24 +10,41 @@ spec:
   template:
     metadata: { labels: { app: minio } }
     spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
       containers:
         - name: minio
           image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
-          args: ["server", "/data", "--console-address", ":9001"]
+          imagePullPolicy: Always
+          args: ["server", "/data", "--console-address", ":9001", "--certs-dir", "/tmp/certs"]
           env:
             - { name: MINIO_ROOT_USER, value: minio }
-            - { name: MINIO_ROOT_PASSWORD, value: minio12345 }
+            - { name: MINIO_ROOT_PASSWORD, value: minio12345 }   # lab only
+            - { name: HOME, value: /tmp }
           ports: [{ containerPort: 9000 }, { containerPort: 9001 }]
+          livenessProbe:
+            httpGet: { path: /minio/health/live, port: 9000 }
+            initialDelaySeconds: 10
+          readinessProbe:
+            httpGet: { path: /minio/health/ready, port: 9000 }
           resources:
             requests: { cpu: 50m, memory: 128Mi }
             limits:   { cpu: 500m, memory: 512Mi }
-          volumeMounts: [{ name: data, mountPath: /data }]
-        - name: make-bucket
-          image: quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z
-          command: ["sh", "-c", "sleep 10; mc alias set local http://localhost:9000 minio minio12345 && mc mb -p local/velero; sleep infinity"]
-          resources:
-            limits: { cpu: 50m, memory: 64Mi }
-      volumes: [{ name: data, emptyDir: {} }]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: data, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
 ---
 apiVersion: v1
 kind: Service
@@ -37,3 +54,38 @@ metadata:
 spec:
   selector: { app: minio }
   ports: [{ name: api, port: 9000 }, { name: console, port: 9001 }]
+---
+# One-off job that creates the "velero" bucket once MinIO is up.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: minio-make-bucket
+  namespace: velero
+spec:
+  backoffLimit: 10
+  template:
+    spec:
+      restartPolicy: OnFailure
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: mc
+          image: quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z
+          imagePullPolicy: Always
+          command: ["sh", "-c", "mc alias set local http://minio:9000 minio minio12345 && mc mb -p local/velero"]
+          env:
+            - { name: HOME, value: /tmp }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits:   { cpu: 100m, memory: 64Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+      volumes:
+        - { name: tmp, emptyDir: {} }

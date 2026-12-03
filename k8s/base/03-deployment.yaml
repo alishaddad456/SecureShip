@@ -4,6 +4,11 @@ metadata:
   name: secureship
   namespace: secureship
   labels: { app: secureship }
+  annotations:
+    # Justified exceptions (reviewed): the image is side-loaded into kind, so it cannot be
+    # pulled from a registry; the env-var secret is replaced by Vault file injection in Phase 9.
+    checkov.io/skip1: CKV_K8S_15=Local kind image is loaded with kind load, not pulled
+    checkov.io/skip2: CKV_K8S_35=Phase 2 teaching example, Vault file injection in Phase 9
 spec:
   replicas: 2
   revisionHistoryLimit: 5

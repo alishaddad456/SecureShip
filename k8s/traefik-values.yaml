@@ -20,6 +20,3 @@ providers:
     enabled: true
   kubernetesCRD:
     enabled: true
-metrics:
-  prometheus:
-    enabled: true

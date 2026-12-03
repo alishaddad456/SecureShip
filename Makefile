@@ -61,7 +61,7 @@ ingress-install: ## Install Traefik ingress controller
 	helm repo add traefik https://traefik.github.io/charts >/dev/null; helm repo update >/dev/null
 	helm upgrade --install traefik traefik/traefik -n traefik --create-namespace -f k8s/traefik-values.yaml --wait
 
-k8s-advanced: ingress-install metrics-server ## Phase 3: ingress, RBAC, netpol, HPA, quotas, storage
+k8s-advanced: k8s-base ingress-install metrics-server ## Phase 3: ingress, RBAC, netpol, HPA, quotas, storage
 	kubectl apply -f k8s/advanced/
 
 ## ---------- Phase 4: Helm ----------
@@ -124,7 +124,7 @@ tf-destroy: ## terraform destroy - run when you finish a session!
 	cd terraform/eks && terraform destroy
 
 ## ---------- Phase 11: SRE ----------
-loadtest: ## Run the k6 load test against secureship.local
+loadtest: ## Run the k6 load test against dev.secureship.local
 	k6 run sre/k6/load-test.js
 
 chaos-pods: ## Kill random pods while load test runs

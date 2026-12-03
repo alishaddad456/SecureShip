@@ -7,6 +7,6 @@
   hosts: all:!control
   become: true
   roles:
-    - { role: common,            tags: [common] }
+    - { role: common, tags: [common] }
     - { role: security_baseline, tags: [security] }
-    - { role: docker,            tags: [docker] }
+    - { role: docker, tags: [docker] }

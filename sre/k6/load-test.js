@@ -1,9 +1,9 @@
 // k6 run sre/k6/load-test.js
-// k6 run -e BASE_URL=http://secureship.local -e API_TOKEN=xxx sre/k6/load-test.js
+// k6 run -e BASE_URL=http://dev.secureship.local -e API_TOKEN=xxx sre/k6/load-test.js
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 
-const BASE = __ENV.BASE_URL || 'http://secureship.local';
+const BASE = __ENV.BASE_URL || 'http://dev.secureship.local';
 const TOKEN = __ENV.API_TOKEN || '';
 
 export const options = {

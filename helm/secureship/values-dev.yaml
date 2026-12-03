@@ -2,6 +2,8 @@ replicaCount: 1
 image:
   repository: secureship
   tag: local
+ingress:
+  host: dev.secureship.local
 env:
   APP_ENV: dev
   LOG_LEVEL: DEBUG

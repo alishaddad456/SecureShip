@@ -25,6 +25,7 @@ spec:
     metadata:
       labels: { app: audit-writer }
     spec:
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001
@@ -33,7 +34,14 @@ spec:
       containers:
         - name: writer
           image: busybox:1.37
+          imagePullPolicy: Always
           command: ["sh", "-c", "while true; do date >> /data/audit.log; sleep 30; done"]
+          livenessProbe:
+            exec: { command: ["sh", "-c", "test -w /data"] }
+            periodSeconds: 30
+          readinessProbe:
+            exec: { command: ["sh", "-c", "test -f /data/audit.log"] }
+            periodSeconds: 10
           resources:
             requests: { cpu: 10m, memory: 16Mi }
             limits:   { cpu: 50m, memory: 32Mi }

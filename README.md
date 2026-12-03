@@ -54,10 +54,11 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 make validate        # Phase 0 - tools present?
 make test            # unit tests
 make kind-up         # 3-node cluster with Calico
-make helm-dev        # build image, load into kind, helm install
-make k8s-advanced    # Traefik, metrics-server, RBAC, NetworkPolicies...
-echo "127.0.0.1 secureship.local" | sudo tee -a /etc/hosts
-curl http://secureship.local/readyz
+make k8s-advanced    # raw manifests + Traefik, metrics-server, RBAC, NetworkPolicies...
+make helm-dev        # build image, load into kind, helm install into secureship-dev
+echo "127.0.0.1 secureship.local dev.secureship.local" | sudo tee -a /etc/hosts
+curl http://secureship.local/readyz        # Phase 2/3 manifests
+curl http://dev.secureship.local/readyz    # Phase 4 Helm release
 make help            # every other target
 ```
 

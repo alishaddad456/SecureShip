@@ -69,14 +69,14 @@ Experiments (write down what you observe):
 **Do**
 ```bash
 make k8s-advanced
-echo "127.0.0.1 secureship.local" | sudo tee -a /etc/hosts && curl -I http://secureship.local/healthz
+echo "127.0.0.1 secureship.local dev.secureship.local" | sudo tee -a /etc/hosts && curl -I http://secureship.local/healthz
 # RBAC
 kubectl auth can-i delete deployments -n secureship --as=system:serviceaccount:secureship:developer   # no
 kubectl auth can-i patch deployments  -n secureship --as=system:serviceaccount:secureship:developer   # yes
 # NetworkPolicy: this must time out
 kubectl run np-test --rm -it --image=busybox:1.37 -n default -- wget -qO- -T 3 http://secureship.secureship
 # HPA
-kubectl -n secureship get hpa -w      # while running: make loadtest
+kubectl -n secureship get hpa -w      # while running: k6 run -e BASE_URL=http://secureship.local sre/k6/load-test.js
 # Storage
 kubectl -n secureship delete pod audit-writer-0 && kubectl -n secureship exec audit-writer-0 -- tail /data/audit.log
 ```
@@ -133,8 +133,12 @@ helm -n secureship-dev rollback secureship 1
 ## Phase 7 – GitOps with Argo CD
 **Goal:** Git is the single source of truth; the cluster converges to it.
 
+From this phase on, **Git is the only way to change `secureship-dev`**. Argo CD's self-heal
+reverts anything done with `kubectl` or `helm --set`. Hand the release over to Argo CD first:
+
 **Do**
 ```bash
+helm -n secureship-dev uninstall secureship      # Argo CD recreates it from Git
 make argocd-install
 kubectl -n argocd port-forward svc/argocd-server 8443:443   # https://localhost:8443
 ```
@@ -153,7 +157,7 @@ kubectl -n argocd port-forward svc/argocd-server 8443:443   # https://localhost:
 **Do**
 ```bash
 make monitoring-install
-helm -n secureship-dev upgrade secureship helm/secureship -f helm/secureship/values-dev.yaml --set serviceMonitor.enabled=true
+# GitOps way: set `serviceMonitor: { enabled: true }` in helm/secureship/values-dev.yaml, commit, push
 kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80
 kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:9090
 ```
@@ -172,7 +176,7 @@ kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:909
 **Do**
 ```bash
 make vault-install                      # init, unseal, kv-v2, k8s auth, policy, role
-helm -n secureship-dev upgrade secureship helm/secureship -f helm/secureship/values-dev.yaml --set vault.enabled=true
+# GitOps way: set `vault: { enabled: true }` in helm/secureship/values-dev.yaml, commit, push
 kubectl -n secureship-dev get pod -l app.kubernetes.io/name=secureship -o jsonpath='{.items[0].spec.containers[*].name}'  # app vault-agent
 ```
 - Rotate the token in Vault, restart the deployment, confirm the old token now returns 401.

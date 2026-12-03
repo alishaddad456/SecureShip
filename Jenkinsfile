@@ -10,8 +10,6 @@ pipeline {
   environment {
     REGISTRY   = 'docker.io'
     IMAGE_REPO = 'YOUR_DOCKERHUB_USER/secureship'
-    IMAGE_TAG  = "${env.BUILD_NUMBER}-${env.GIT_COMMIT?.take(7) ?: 'local'}"
-    IMAGE      = "${IMAGE_REPO}:${IMAGE_TAG}"
     GITOPS_REPO = 'github.com/alishaddad456/secureship.git'
     TRIVY_VERSION = '0.58.1'
     // Jenkins runs in Docker and its workspace is a named volume, so tool containers
@@ -28,7 +26,23 @@ pipeline {
 
   stages {
     stage('Checkout') {
-      steps { checkout scm }
+      steps {
+        checkout scm
+        script {
+          // Jenkins ignores "[skip ci]" by default, so without this check the pipeline's own
+          // tag-bump commit would trigger a new build, which bumps again... forever.
+          def msg = sh(script: 'git log -1 --pretty=%B', returnStdout: true)
+          if (msg.contains('[skip ci]')) {
+            currentBuild.result = 'NOT_BUILT'
+            error('Commit made by CI ([skip ci]) - nothing to build.')
+          }
+          // Computed here (not in environment{}) because the commit is only known after checkout.
+          def sha = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
+          env.IMAGE_TAG = "${env.BUILD_NUMBER}-${sha}"
+          env.IMAGE     = "${env.IMAGE_REPO}:${env.IMAGE_TAG}"
+          echo "Building ${env.IMAGE}"
+        }
+      }
     }
 
     stage('Unit tests') {
@@ -122,7 +136,7 @@ pipeline {
   }
 
   post {
-    always  { sh 'docker image rm $IMAGE || true' }
+    always  { sh '[ -n "$IMAGE" ] && docker image rm "$IMAGE" || true' }
     success { echo "Released ${IMAGE} - Argo CD will sync it to dev." }
     failure { echo 'Pipeline failed - check the security gate output above.' }
   }

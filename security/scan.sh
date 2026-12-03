@@ -21,6 +21,7 @@ semgrep scan --config p/python --config p/flask --config security/semgrep-rules.
 step "3/6 Dependency scan (pip-audit + Trivy fs)"
 pip-audit -r app/requirements.txt -f json -o reports/pip-audit.json || fail=1
 trivy fs --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 \
+  --tf-exclude-downloaded-modules --skip-dirs reports \
   --format table . | tee reports/trivy-fs.txt || fail=1
 
 step "4/6 IaC scan (Checkov: Terraform, Kubernetes, Helm, Dockerfile)"

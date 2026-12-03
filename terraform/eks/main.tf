@@ -1,4 +1,5 @@
 data "aws_availability_zones" "available" {
+  #checkov:skip=CKV_AWS_394:Lab picks the first two available AZs; zone pinning is not needed
   state = "available"
 }
 
@@ -11,6 +12,7 @@ locals {
 # single_nat_gateway keeps lab cost down (~$0.05/h instead of one per AZ).
 # ---------------------------------------------------------------------------
 module "vpc" {
+  #checkov:skip=CKV_TF_1:Official registry module pinned by version constraint
   source  = "terraform-aws-modules/vpc/aws"
   version = "~> 5.16"
 
@@ -38,6 +40,7 @@ module "vpc" {
 # EKS cluster + managed node group
 # ---------------------------------------------------------------------------
 module "eks" {
+  #checkov:skip=CKV_TF_1:Official registry module pinned by version constraint
   source  = "terraform-aws-modules/eks/aws"
   version = "~> 20.31"
 
@@ -101,6 +104,7 @@ module "eks" {
 }
 
 module "ebs_csi_irsa" {
+  #checkov:skip=CKV_TF_1:Official registry module pinned by version constraint
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts-eks"
   version = "~> 5.48"
 
@@ -116,6 +120,7 @@ module "ebs_csi_irsa" {
 
 # IRSA role for the AWS Load Balancer Controller (creates ALBs from Ingress objects)
 module "lb_controller_irsa" {
+  #checkov:skip=CKV_TF_1:Official registry module pinned by version constraint
   source  = "terraform-aws-modules/iam/aws//modules/iam-role-for-service-accounts-eks"
   version = "~> 5.48"
 

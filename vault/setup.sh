@@ -7,14 +7,25 @@ NS=vault
 APP_NS=${APP_NS:-secureship-dev}
 v() { kubectl -n $NS exec vault-0 -- "$@"; }
 
-echo "Waiting for vault-0 to be running..."
+echo "Waiting for vault-0 to be created and running..."
+for _ in $(seq 1 60); do kubectl -n $NS get pod vault-0 >/dev/null 2>&1 && break; sleep 3; done
 kubectl -n $NS wait --for=jsonpath='{.status.phase}'=Running pod/vault-0 --timeout=180s
 
-if ! v vault status -format=json 2>/dev/null | grep -q '"initialized": true'; then
+# `vault status` exits 2 when sealed, so capture its output instead of trusting the exit code.
+STATUS=$(v vault status -format=json 2>/dev/null || true)
+if echo "$STATUS" | grep -q '"initialized": false'; then
+  if [ -s vault-init.json ]; then
+    echo "ERROR: Vault reports uninitialised but vault-init.json exists. Not overwriting it." >&2
+    exit 1
+  fi
   echo "Initialising Vault (1 key share - lab only; use 5/3 + auto-unseal via AWS KMS in prod)"
-  v vault operator init -key-shares=1 -key-threshold=1 -format=json > vault-init.json
-  chmod 600 vault-init.json
-  echo "Saved unseal key + root token to vault/vault-init.json (git-ignored). Keep it safe!"
+  umask 077
+  v vault operator init -key-shares=1 -key-threshold=1 -format=json > vault-init.json.tmp
+  mv vault-init.json.tmp vault-init.json
+  echo "Saved unseal key + root token to vault/vault-init.json (git-ignored). Back it up!"
+elif [ ! -s vault-init.json ]; then
+  echo "ERROR: Vault is already initialised but vault/vault-init.json is missing." >&2
+  exit 1
 fi
 
 UNSEAL_KEY=$(python3 -c 'import json;print(json.load(open("vault-init.json"))["unseal_keys_b64"][0])')
@@ -37,7 +48,7 @@ vt write auth/kubernetes/role/secureship \
   ttl=1h
 
 echo
-echo "Done. Deploy the app with vault.enabled=true, e.g.:"
-echo "  helm upgrade --install secureship helm/secureship -n $APP_NS -f helm/secureship/values-dev.yaml --set vault.enabled=true"
+echo "Done. Enable it the GitOps way: set 'vault: { enabled: true }' in helm/secureship/values-dev.yaml,"
+echo "commit and push - Argo CD rolls it out. (Before Phase 7: helm upgrade ... --set vault.enabled=true)"
 echo "Verify: kubectl -n $APP_NS exec deploy/secureship -c app -- cat /vault/secrets/app.env"
 echo "Rotate: vt kv put secret/secureship/app API_TOKEN=... then: kubectl -n $APP_NS rollout restart deploy/secureship"
