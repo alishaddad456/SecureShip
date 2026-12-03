@@ -67,7 +67,7 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 
 | # | Phase | Status |
 |---|---|---|
-| 0 | Preparation | ☐ |
+| 0 | Preparation | ✅ |
 | 1 | Ansible Automation | ☐ |
 | 2 | Kubernetes Fundamentals | ☐ |
 | 3 | Advanced Kubernetes | ☐ |
