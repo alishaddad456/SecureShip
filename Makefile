@@ -37,7 +37,7 @@ ansible-apply: ## Apply the playbook
 kind-up: ## Create a 3-node kind cluster with Calico (NetworkPolicy support)
 	kind create cluster --config k8s/kind-config.yaml
 	kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/$(CALICO_VERSION)/manifests/calico.yaml
-	kubectl -n kube-system rollout status ds/calico-node --timeout=300s
+	kubectl -n kube-system rollout status ds/calico-node --timeout=900s
 
 kind-down: ## Delete the kind cluster
 	kind delete cluster --name $(CLUSTER)
@@ -89,7 +89,7 @@ jenkins-up: ## Start local Jenkins on http://localhost:8081
 argocd-install: ## Install Argo CD and the SecureShip apps
 	kubectl create ns argocd --dry-run=client -o yaml | kubectl apply -f -
 	kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
-	kubectl -n argocd rollout status deploy/argocd-server --timeout=300s
+	kubectl -n argocd rollout status deploy/argocd-server --timeout=900s
 	kubectl apply -f gitops/argocd/project.yaml -f gitops/argocd/app-dev.yaml
 	@echo "UI: kubectl -n argocd port-forward svc/argocd-server 8443:443  (user: admin)"
 	@echo -n "Password: "; kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
