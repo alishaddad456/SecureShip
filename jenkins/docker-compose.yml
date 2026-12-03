@@ -1,0 +1,19 @@
+# Local Jenkins for Phase 6:  docker compose -f jenkins/docker-compose.yml up -d --build
+# Initial admin password:     docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
+#
+# SECURITY NOTE: mounting docker.sock gives Jenkins root-equivalent access to this host.
+# Acceptable on a lab machine; in production use ephemeral Kubernetes agents or Kaniko/BuildKit.
+services:
+  jenkins:
+    build: .
+    container_name: jenkins
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8081:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+    group_add:
+      - "${DOCKER_GID:-999}"   # export DOCKER_GID=$(getent group docker | cut -d: -f3)
+volumes:
+  jenkins_home:

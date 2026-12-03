@@ -1,0 +1,15 @@
+framework:
+  - terraform
+  - kubernetes
+  - helm
+  - dockerfile
+skip-path:
+  - k8s/base/02-secret.example.yaml   # intentional example
+  - reports
+skip-check:
+  # Image digests are pinned by the CI pipeline, not in source manifests
+  - CKV_K8S_43
+  # Default namespace check is false positive for Helm-rendered templates
+  - CKV_K8S_21
+compact: true
+quiet: true

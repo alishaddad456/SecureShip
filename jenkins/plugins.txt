@@ -1,0 +1,10 @@
+workflow-aggregator
+git
+github
+github-branch-source
+credentials-binding
+docker-workflow
+junit
+timestamper
+pipeline-stage-view
+blueocean

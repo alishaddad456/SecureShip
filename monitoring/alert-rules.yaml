@@ -1,0 +1,41 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: secureship-alerts
+  namespace: monitoring
+  labels: { release: kube-prometheus-stack }
+spec:
+  groups:
+    - name: secureship.app
+      rules:
+        - alert: SecureShipHighErrorRate
+          expr: |
+            sum(rate(http_requests_total{status=~"5.."}[5m]))
+              / sum(rate(http_requests_total[5m])) > 0.05
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "SecureShip 5xx error rate above 5%"
+            runbook: "docs/RUNBOOK.md#high-error-rate"
+
+        - alert: SecureShipHighLatencyP95
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 0.5
+          for: 10m
+          labels: { severity: warning }
+          annotations:
+            summary: "p95 latency above 500ms"
+
+        - alert: SecureShipPodCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace=~"secureship.*"}[15m]) > 3
+          labels: { severity: critical }
+          annotations:
+            summary: "Pod {{ $labels.pod }} is restarting repeatedly"
+
+        - alert: SecureShipDown
+          expr: absent(up{job=~".*secureship.*"} == 1)
+          for: 2m
+          labels: { severity: critical }
+          annotations:
+            summary: "No healthy SecureShip targets are being scraped"

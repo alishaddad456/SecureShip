@@ -1,0 +1,12 @@
+---
+# Usage:
+#   ansible-playbook site.yml --check --diff      # dry run
+#   ansible-playbook site.yml                     # apply
+#   ansible-playbook site.yml --tags security     # only the baseline
+- name: Configure SecureShip hosts
+  hosts: all:!control
+  become: true
+  roles:
+    - { role: common,            tags: [common] }
+    - { role: security_baseline, tags: [security] }
+    - { role: docker,            tags: [docker] }

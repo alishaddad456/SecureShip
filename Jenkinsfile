@@ -1,0 +1,129 @@
+// Phase 6 - SecureShip CI/CD pipeline
+// Build -> Test -> Security gates -> Image -> Scan -> Push -> GitOps bump (Argo CD deploys)
+//
+// Jenkins credentials required:
+//   registry-creds   (Username/Password)  Docker Hub user + access token
+//   gitops-token     (Username/Password)  GitHub user + PAT with repo write access
+pipeline {
+  agent any
+
+  environment {
+    REGISTRY   = 'docker.io'
+    IMAGE_REPO = 'YOUR_DOCKERHUB_USER/secureship'
+    IMAGE_TAG  = "${env.BUILD_NUMBER}-${env.GIT_COMMIT?.take(7) ?: 'local'}"
+    IMAGE      = "${IMAGE_REPO}:${IMAGE_TAG}"
+    GITOPS_REPO = 'github.com/alishaddad456/secureship.git'
+    TRIVY_VERSION = '0.58.1'
+    // Jenkins runs in Docker and its workspace is a named volume, so tool containers
+    // share it with --volumes-from instead of -v $PWD (which would mount an empty dir).
+    VOLS = '--volumes-from jenkins'
+  }
+
+  options {
+    timestamps()
+    timeout(time: 30, unit: 'MINUTES')
+    buildDiscarder(logRotator(numToKeepStr: '20'))
+    disableConcurrentBuilds()
+  }
+
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+
+    stage('Unit tests') {
+      steps {
+        sh '''
+          docker run --rm $VOLS -w "$WORKSPACE/app" python:3.12-slim sh -c "
+            pip install -q -r requirements-dev.txt &&
+            pytest -q --junitxml=report.xml --cov=app --cov-fail-under=80"
+        '''
+      }
+      post { always { junit allowEmptyResults: true, testResults: 'app/report.xml' } }
+    }
+
+    stage('Security gates') {
+      parallel {
+        stage('Secrets - gitleaks') {
+          steps {
+            sh 'docker run --rm $VOLS zricethezav/gitleaks:v8.21.2 detect --source "$WORKSPACE" --no-banner'
+          }
+        }
+        stage('SAST - Semgrep') {
+          steps {
+            sh '''docker run --rm $VOLS -w "$WORKSPACE" semgrep/semgrep semgrep scan \
+                    --config p/python --config p/flask --config security/semgrep-rules.yml --error app/'''
+          }
+        }
+        stage('SCA - Trivy fs') {
+          steps {
+            sh '''docker run --rm $VOLS aquasec/trivy:$TRIVY_VERSION fs \
+                    --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 "$WORKSPACE"'''
+          }
+        }
+        stage('IaC - Checkov') {
+          steps {
+            sh '''docker run --rm $VOLS -w "$WORKSPACE" bridgecrew/checkov \
+                    -d . --config-file security/.checkov.yaml'''
+          }
+        }
+      }
+    }
+
+    stage('Build image') {
+      steps {
+        sh 'docker build --pull --build-arg APP_VERSION=$IMAGE_TAG -t $IMAGE app/'
+      }
+    }
+
+    stage('Scan image - Trivy') {
+      steps {
+        sh '''
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:$TRIVY_VERSION image \
+            --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $VOLS aquasec/trivy:$TRIVY_VERSION image \
+            --format cyclonedx --output "$WORKSPACE/sbom.cdx.json" $IMAGE
+        '''
+        archiveArtifacts artifacts: 'sbom.cdx.json', allowEmptyArchive: true
+      }
+    }
+
+    stage('Push image') {
+      when { branch 'main' }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'registry-creds',
+                         usernameVariable: 'REG_USER', passwordVariable: 'REG_PASS')]) {
+          sh '''
+            echo "$REG_PASS" | docker login $REGISTRY -u "$REG_USER" --password-stdin
+            docker push $IMAGE
+            docker logout $REGISTRY
+          '''
+        }
+      }
+    }
+
+    stage('GitOps - bump image tag') {
+      when { branch 'main' }
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'gitops-token',
+                         usernameVariable: 'GIT_USER', passwordVariable: 'GIT_TOKEN')]) {
+          sh '''
+            sed -i "s|^  repository:.*|  repository: ${REGISTRY}/${IMAGE_REPO}|" helm/secureship/values-dev.yaml
+            sed -i "s|^  tag:.*|  tag: \\"${IMAGE_TAG}\\"|" helm/secureship/values-dev.yaml
+            git config user.email "jenkins@secureship.local"
+            git config user.name  "Jenkins CI"
+            git add helm/secureship/values-dev.yaml
+            git commit -m "ci: deploy secureship ${IMAGE_TAG} to dev [skip ci]" || exit 0
+            git push https://${GIT_USER}:${GIT_TOKEN}@${GITOPS_REPO} HEAD:main
+          '''
+        }
+      }
+    }
+  }
+
+  post {
+    always  { sh 'docker image rm $IMAGE || true' }
+    success { echo "Released ${IMAGE} - Argo CD will sync it to dev." }
+    failure { echo 'Pipeline failed - check the security gate output above.' }
+  }
+}

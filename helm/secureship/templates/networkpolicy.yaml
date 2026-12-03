@@ -1,0 +1,30 @@
+{{- if .Values.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "secureship.fullname" . }}
+  labels: {{- include "secureship.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "secureship.selectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        {{- range .Values.networkPolicy.ingressNamespaces }}
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: {{ . }} }
+        {{- end }}
+      ports:
+        - { protocol: TCP, port: 8080 }
+  egress:
+    - ports:                       # DNS
+        - { protocol: UDP, port: 53 }
+        - { protocol: TCP, port: 53 }
+    {{- if .Values.vault.enabled }}
+    - to:                          # Vault agent sidecar -> Vault server
+        - namespaceSelector:
+            matchLabels: { kubernetes.io/metadata.name: vault }
+      ports:
+        - { protocol: TCP, port: 8200 }
+    {{- end }}
+{{- end }}

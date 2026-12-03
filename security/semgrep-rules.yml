@@ -1,0 +1,21 @@
+rules:
+  - id: secureship-no-hardcoded-token
+    languages: [python]
+    severity: ERROR
+    message: Hard-coded token/password. Load it from the environment (Kubernetes Secret / Vault).
+    pattern-either:
+      - pattern: API_TOKEN = "..."
+      - pattern: PASSWORD = "..."
+      - pattern: SECRET_KEY = "..."
+
+  - id: secureship-flask-debug
+    languages: [python]
+    severity: ERROR
+    message: Flask debug mode exposes an interactive debugger (RCE). Never enable it.
+    pattern: $APP.run(..., debug=True, ...)
+
+  - id: secureship-subprocess-shell
+    languages: [python]
+    severity: WARNING
+    message: subprocess with shell=True risks command injection.
+    pattern: subprocess.$F(..., shell=True, ...)

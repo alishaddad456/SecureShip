@@ -1,0 +1,48 @@
+# Persistent storage demo: an audit-log writer that keeps data across pod restarts.
+# kind ships the "standard" StorageClass (rancher local-path). On EKS use gp3 (EBS CSI).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audit-logs
+  namespace: secureship
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: standard
+  resources:
+    requests: { storage: 1Gi }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: audit-writer
+  namespace: secureship
+spec:
+  serviceName: audit-writer
+  replicas: 1
+  selector:
+    matchLabels: { app: audit-writer }
+  template:
+    metadata:
+      labels: { app: audit-writer }
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: writer
+          image: busybox:1.37
+          command: ["sh", "-c", "while true; do date >> /data/audit.log; sleep 30; done"]
+          resources:
+            requests: { cpu: 10m, memory: 16Mi }
+            limits:   { cpu: 50m, memory: 32Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: audit-logs }

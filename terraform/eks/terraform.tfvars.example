@@ -1,0 +1,7 @@
+# cp terraform.tfvars.example terraform.tfvars   (terraform.tfvars is git-ignored)
+region             = "me-central-1"
+admin_cidrs        = ["203.0.113.10/32"]   # curl -s https://checkip.amazonaws.com
+node_capacity_type = "SPOT"
+node_desired       = 2
+budget_email       = "you@example.com"
+monthly_budget_usd = 50

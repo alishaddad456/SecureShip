@@ -1,0 +1,43 @@
+# Ingress controller: Traefik (installed by `make ingress-install`).
+# The community ingress-nginx project was retired in 2026, so we use Traefik here;
+# the Ingress resource itself is standard and works with any controller.
+# Add to /etc/hosts:  127.0.0.1 secureship.local
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: security-headers
+  namespace: secureship
+spec:
+  headers:
+    stsSeconds: 31536000
+    contentTypeNosniff: true
+    frameDeny: true
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit
+  namespace: secureship
+spec:
+  rateLimit:
+    average: 20
+    burst: 40
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: secureship
+  namespace: secureship
+  annotations:
+    traefik.ingress.kubernetes.io/router.middlewares: >-
+      secureship-security-headers@kubernetescrd,secureship-rate-limit@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: secureship.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: { name: secureship, port: { name: http } }

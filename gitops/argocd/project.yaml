@@ -1,0 +1,16 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: secureship
+  namespace: argocd
+spec:
+  description: SecureShip applications
+  sourceRepos:
+    - https://github.com/alishaddad456/secureship.git
+  destinations:
+    - { server: https://kubernetes.default.svc, namespace: secureship-dev }
+    - { server: https://kubernetes.default.svc, namespace: secureship-prod }
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+  namespaceResourceBlacklist:
+    - { group: "", kind: ResourceQuota }

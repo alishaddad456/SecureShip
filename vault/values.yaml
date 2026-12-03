@@ -1,0 +1,21 @@
+# helm upgrade --install vault hashicorp/vault -n vault --create-namespace -f vault/values.yaml
+# Single-node, file storage, NOT dev mode: you practise init/unseal like a real deployment.
+server:
+  standalone:
+    enabled: true
+    config: |
+      ui = true
+      listener "tcp" {
+        address     = "[::]:8200"
+        tls_disable = 1          # lab only - enable TLS for anything real
+      }
+      storage "file" {
+        path = "/vault/data"
+      }
+  dataStorage:
+    enabled: true
+    size: 1Gi
+injector:
+  enabled: true
+ui:
+  enabled: true

@@ -1,0 +1,29 @@
+# Dev: fully automated - every commit Jenkins pushes to values-dev.yaml is deployed.
+# selfHeal=true reverts manual `kubectl edit` changes (drift correction).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: secureship-dev
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: secureship
+  source:
+    repoURL: https://github.com/alishaddad456/secureship.git
+    targetRevision: main
+    path: helm/secureship
+    helm:
+      valueFiles: [values.yaml, values-dev.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: secureship-dev
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - PruneLast=true
+    retry:
+      limit: 3
+      backoff: { duration: 10s, factor: 2, maxDuration: 2m }

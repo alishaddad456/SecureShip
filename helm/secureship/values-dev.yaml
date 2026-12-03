@@ -1,0 +1,11 @@
+replicaCount: 1
+image:
+  repository: secureship
+  tag: local
+env:
+  APP_ENV: dev
+  LOG_LEVEL: DEBUG
+autoscaling:
+  enabled: false
+pdb:
+  enabled: false

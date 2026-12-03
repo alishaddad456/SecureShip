@@ -1,0 +1,33 @@
+# Production-like values (EKS - Phase 10)
+image:
+  repository: ACCOUNT_ID.dkr.ecr.me-central-1.amazonaws.com/secureship
+  tag: "1.0.0"
+  pullPolicy: Always
+env:
+  APP_ENV: prod
+  LOG_LEVEL: INFO
+ingress:
+  className: alb
+  host: secureship.example.com
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:REGION:ACCOUNT_ID:certificate/ID
+autoscaling:
+  enabled: true
+  minReplicas: 3
+  maxReplicas: 10
+resources:
+  requests: { cpu: 200m, memory: 256Mi }
+  limits:   { cpu: "1",  memory: 512Mi }
+networkPolicy:
+  ingressNamespaces: [kube-system, monitoring]
+serviceMonitor:
+  enabled: true
+vault:
+  enabled: true
+topologySpreadConstraints:
+  - maxSkew: 1
+    topologyKey: topology.kubernetes.io/zone
+    whenUnsatisfiable: DoNotSchedule

@@ -1,0 +1,25 @@
+# helm upgrade --install traefik traefik/traefik -n traefik --create-namespace -f k8s/traefik-values.yaml
+# Binds Traefik to host ports 80/443 on the kind control-plane node (see extraPortMappings).
+deployment:
+  replicas: 1
+nodeSelector:
+  ingress-ready: "true"
+tolerations:
+  - key: node-role.kubernetes.io/control-plane
+    operator: Exists
+    effect: NoSchedule
+ports:
+  web:
+    hostPort: 80
+  websecure:
+    hostPort: 443
+service:
+  type: ClusterIP
+providers:
+  kubernetesIngress:
+    enabled: true
+  kubernetesCRD:
+    enabled: true
+metrics:
+  prometheus:
+    enabled: true

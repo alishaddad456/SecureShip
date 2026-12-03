@@ -1,0 +1,39 @@
+# Grafana picks this ConfigMap up automatically via the dashboard sidecar (label grafana_dashboard=1).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: secureship-dashboard
+  namespace: monitoring
+  labels: { grafana_dashboard: "1" }
+data:
+  secureship.json: |
+    {
+      "title": "SecureShip - Golden Signals",
+      "uid": "secureship-golden",
+      "schemaVersion": 39,
+      "time": { "from": "now-1h", "to": "now" },
+      "refresh": "30s",
+      "panels": [
+        { "type": "stat", "title": "Availability (30d SLO 99.5%)", "gridPos": {"x":0,"y":0,"w":6,"h":5},
+          "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 3}},
+          "targets": [{ "expr": "1 - (sum(rate(http_requests_total{status=~\"5..\"}[30d])) / sum(rate(http_requests_total[30d])))" }] },
+        { "type": "stat", "title": "Error budget remaining", "gridPos": {"x":6,"y":0,"w":6,"h":5},
+          "fieldConfig": {"defaults": {"unit": "percentunit"}},
+          "targets": [{ "expr": "1 - ((sum(rate(http_requests_total{status=~\"5..\"}[30d])) / sum(rate(http_requests_total[30d]))) / 0.005)" }] },
+        { "type": "timeseries", "title": "Traffic (req/s)", "gridPos": {"x":12,"y":0,"w":12,"h":8},
+          "targets": [{ "expr": "sum by (endpoint) (rate(http_requests_total[1m]))", "legendFormat": "{{endpoint}}" }] },
+        { "type": "timeseries", "title": "Errors (5xx ratio)", "gridPos": {"x":0,"y":5,"w":12,"h":8},
+          "fieldConfig": {"defaults": {"unit": "percentunit"}},
+          "targets": [{ "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))" }] },
+        { "type": "timeseries", "title": "Latency p50 / p95 / p99", "gridPos": {"x":12,"y":8,"w":12,"h":8},
+          "fieldConfig": {"defaults": {"unit": "s"}},
+          "targets": [
+            { "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "p50" },
+            { "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "p95" },
+            { "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "p99" } ] },
+        { "type": "timeseries", "title": "Saturation - CPU per pod", "gridPos": {"x":0,"y":13,"w":12,"h":8},
+          "targets": [{ "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"secureship.*\",container=\"app\"}[5m]))", "legendFormat": "{{pod}}" }] },
+        { "type": "timeseries", "title": "Shipments created / min", "gridPos": {"x":12,"y":16,"w":12,"h":6},
+          "targets": [{ "expr": "sum(rate(shipments_created_total[1m])) * 60" }] }
+      ]
+    }

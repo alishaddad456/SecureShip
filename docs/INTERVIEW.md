@@ -1,0 +1,77 @@
+# Interview Preparation – questions this project lets you answer
+
+Answer with **your project** as the example. Short model answers are given; expand them in your own words.
+
+## Your 60-second pitch
+> "I built SecureShip, a secure delivery platform for a small API. Code goes through a Jenkins
+> pipeline with tests, secret scanning, SAST, dependency and image scanning; the image is pushed
+> and Jenkins updates a Helm values file in Git. Argo CD deploys it to Kubernetes and reverts any
+> drift. Secrets come from Vault, Prometheus and Grafana track SLOs with burn-rate alerts, and I
+> validated reliability with k6 load tests, chaos experiments and a Velero restore drill. I then
+> provisioned the same platform on EKS with Terraform and tore it down to control cost."
+
+## Linux & Ansible
+1. **What makes an Ansible playbook idempotent?** Modules describe desired state; re-running changes nothing. I proved it with `changed=0` on the second run.
+2. **Handlers?** Tasks triggered by `notify`, run once at the end – e.g. restart sshd only if config changed.
+3. **How did you harden servers?** Key-only SSH, no root login, UFW default-deny, fail2ban, unattended upgrades, auditd, sysctl hardening.
+4. **Ansible vs Terraform?** Terraform provisions infrastructure (declarative, state file); Ansible configures what runs on it.
+
+## Docker
+5. **Why multi-stage builds?** Smaller image, no build tools in runtime → fewer CVEs.
+6. **How do you secure a container?** Non-root UID, read-only root FS, drop capabilities, slim base, patch, scan, pin tags.
+7. **CMD vs ENTRYPOINT? COPY vs ADD?**
+
+## Kubernetes
+8. **Pod vs Deployment vs StatefulSet?** I used a Deployment for the stateless API, a StatefulSet + PVC for the audit writer.
+9. **Liveness vs readiness probe?** Readiness removes the pod from the Service; liveness restarts it.
+10. **Service types?** ClusterIP (mine), NodePort, LoadBalancer; Ingress for L7 routing.
+11. **How does HPA work?** metrics-server CPU → target 70 % → scales 2–6; I watched it during k6.
+12. **What is a NetworkPolicy and what enforces it?** The CNI (Calico locally, VPC CNI on EKS). I used default-deny + explicit allows.
+13. **RBAC: Role vs ClusterRole?** Namespaced vs cluster-wide. Tested with `kubectl auth can-i --as`.
+14. **Requests vs limits? What happens on memory limit breach?** Scheduling vs cap; OOMKilled.
+15. **Pod stuck in Pending / CrashLoopBackOff / ImagePullBackOff – how do you debug?** `describe`, events, `logs --previous`.
+16. **What is a PodDisruptionBudget?** Limits voluntary evictions; my chaos test showed the difference.
+
+## Helm & GitOps
+17. **Why Helm?** One chart, many environments via values files; release history and rollback.
+18. **What is GitOps? Push vs pull deployment?** Git is the source of truth; Argo CD pulls, so CI needs no cluster credentials.
+19. **How does Argo CD handle drift?** `selfHeal: true` – I scaled to 0 manually and it restored replicas.
+20. **How do you promote dev → prod?** PR changing the tag in `values-prod.yaml`, manual sync.
+
+## DevSecOps
+21. **What is shift-left?** Find issues in the pipeline, not in production.
+22. **SAST vs DAST vs SCA?** Code (Semgrep) vs running app (e.g. OWASP ZAP) vs dependencies (Trivy, pip-audit).
+23. **What is an SBOM and why care?** Inventory of components – answer "are we affected by CVE-X?" in minutes.
+24. **Give an example of a gate catching something.** (Use your Phase 5 screenshots.)
+25. **What would you do about a CRITICAL CVE without a fix?** Assess exploitability, mitigate, document an exception with expiry, monitor.
+26. **Pod Security Standards?** privileged / baseline / restricted – my namespace enforces restricted.
+
+## CI/CD
+27. **Walk through your pipeline stages.**
+28. **How do you store credentials in Jenkins?** Credentials store + `withCredentials`, masked in logs, least-privilege tokens.
+29. **Risk of mounting docker.sock?** Root on the host – I accepted it for a lab; prod would use ephemeral K8s agents/Kaniko.
+
+## Secrets
+30. **Why not Kubernetes Secrets alone?** base64 isn't encryption; no rotation/audit by default. Vault: policies, audit, TTL, dynamic secrets.
+31. **How does the Vault agent injector authenticate?** Pod's ServiceAccount JWT → Vault Kubernetes auth → role bound to SA + namespace → policy.
+
+## Monitoring & SRE
+32. **Four golden signals?** Latency, traffic, errors, saturation – my dashboard has one panel each.
+33. **SLI vs SLO vs SLA?** See `sre/SLO.md`. 99.5 % ≈ 3.6 h of budget per 30 days.
+34. **What is an error budget and how is it used?** Allowed unreliability; drives release decisions.
+35. **Why burn-rate alerts instead of "error rate > X"?** Fewer false pages, faster detection of real budget loss.
+36. **RPO vs RTO?** Data loss tolerated vs time to restore; I measured both in a DR drill.
+37. **Describe a blameless post-mortem.**
+38. **Toil – what is it and how did you reduce it?** Manual repetitive work → Makefile, Ansible, GitOps.
+
+## AWS
+39. **Public vs private subnets? Why a NAT gateway?** Nodes in private subnets reach the internet via NAT; ALB in public.
+40. **What is IRSA?** IAM roles for pods via OIDC – no node-wide credentials. I used it for the EBS CSI driver and LB controller.
+41. **Why IMDSv2 with hop limit 1?** Stops pods stealing the node role through the metadata service (SSRF).
+42. **How did you control cost?** SPOT, single NAT, budget alert, destroy after each session.
+43. **Terraform state – where and why lock it?** S3 backend with locking; prevents concurrent corruption; never commit state.
+
+## Behavioural (STAR)
+44. Tell me about something that broke and how you fixed it.
+45. A trade-off you made and would change in production.
+46. How do you keep learning? (Phases, certifications, community.)

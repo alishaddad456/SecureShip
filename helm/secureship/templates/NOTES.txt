@@ -1,0 +1,7 @@
+SecureShip {{ .Values.image.tag }} deployed to namespace {{ .Release.Namespace }}.
+
+{{- if .Values.ingress.enabled }}
+  URL: http://{{ .Values.ingress.host }}/readyz
+{{- else }}
+  kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "secureship.fullname" . }} 8080:{{ .Values.service.port }}
+{{- end }}

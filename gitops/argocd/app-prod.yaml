@@ -1,0 +1,20 @@
+# Prod: manual sync (a human approves promotion in the Argo CD UI/CLI).
+# Promote by copying the tested tag from values-dev.yaml into values-prod.yaml via a PR.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: secureship-prod
+  namespace: argocd
+spec:
+  project: secureship
+  source:
+    repoURL: https://github.com/alishaddad456/secureship.git
+    targetRevision: main
+    path: helm/secureship
+    helm:
+      valueFiles: [values.yaml, values-prod.yaml]
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: secureship-prod
+  syncPolicy:
+    syncOptions: [CreateNamespace=true]

@@ -1,0 +1,39 @@
+# Lab-only MinIO used as the Velero backup target on kind.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minio
+  namespace: velero
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: minio } }
+  template:
+    metadata: { labels: { app: minio } }
+    spec:
+      containers:
+        - name: minio
+          image: quay.io/minio/minio:RELEASE.2025-04-22T22-12-26Z
+          args: ["server", "/data", "--console-address", ":9001"]
+          env:
+            - { name: MINIO_ROOT_USER, value: minio }
+            - { name: MINIO_ROOT_PASSWORD, value: minio12345 }
+          ports: [{ containerPort: 9000 }, { containerPort: 9001 }]
+          resources:
+            requests: { cpu: 50m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 512Mi }
+          volumeMounts: [{ name: data, mountPath: /data }]
+        - name: make-bucket
+          image: quay.io/minio/mc:RELEASE.2025-04-16T18-13-26Z
+          command: ["sh", "-c", "sleep 10; mc alias set local http://localhost:9000 minio minio12345 && mc mb -p local/velero; sleep infinity"]
+          resources:
+            limits: { cpu: 50m, memory: 64Mi }
+      volumes: [{ name: data, emptyDir: {} }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: velero
+spec:
+  selector: { app: minio }
+  ports: [{ name: api, port: 9000 }, { name: console, port: 9001 }]

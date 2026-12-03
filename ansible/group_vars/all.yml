@@ -1,0 +1,22 @@
+timezone: Asia/Riyadh
+admin_user: devops
+base_packages:
+  - curl
+  - git
+  - vim
+  - htop
+  - jq
+  - unzip
+  - ca-certificates
+  - gnupg
+  - chrony
+
+# security baseline
+ssh_port: 22
+ssh_permit_root_login: "no"
+ssh_password_authentication: "no"
+allowed_tcp_ports: [22, 80, 443, 6443, 8080]
+fail2ban_maxretry: 5
+
+# docker
+docker_users: ["{{ admin_user }}"]

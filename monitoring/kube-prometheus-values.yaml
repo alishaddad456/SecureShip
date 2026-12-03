@@ -1,0 +1,36 @@
+# helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack \
+#   -n monitoring --create-namespace -f monitoring/kube-prometheus-values.yaml
+grafana:
+  adminPassword: ""            # chart generates one; read it from the grafana secret
+  defaultDashboardsTimezone: Asia/Riyadh
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+
+prometheus:
+  prometheusSpec:
+    retention: 7d
+    # pick up ServiceMonitors / PrometheusRules from every namespace
+    serviceMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests: { cpu: 200m, memory: 512Mi }
+
+alertmanager:
+  config:
+    route:
+      receiver: "null"
+      group_by: [alertname, namespace]
+      routes:
+        - matchers: ['severity="critical"']
+          receiver: slack
+    receivers:
+      - name: "null"
+      - name: slack
+        # Create a Slack incoming webhook and put it here (or use a Secret via alertmanagerSpec)
+        slack_configs:
+          - api_url: https://hooks.slack.com/services/REPLACE/ME
+            channel: "#secureship-alerts"
+            send_resolved: true
