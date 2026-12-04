@@ -9,7 +9,7 @@ pipeline {
 
   environment {
     REGISTRY   = 'docker.io'
-    IMAGE_REPO = 'YOUR_DOCKERHUB_USER/secureship'
+    IMAGE_REPO = 'alishaddad1256/secureship'
     GITOPS_REPO = 'github.com/alishaddad456/secureship.git'
     TRIVY_VERSION = '0.58.1'
     // Jenkins runs in Docker and its workspace is a named volume, so tool containers

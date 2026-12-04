@@ -124,7 +124,7 @@ helm -n secureship-dev rollback secureship 1
 2. Credentials: `registry-creds` (Docker Hub token), `gitops-token` (GitHub fine-grained PAT, contents: write).
 3. New **Multibranch Pipeline** → your GitHub repo → it finds the `Jenkinsfile`.
 4. For webhooks from GitHub to your laptop use `ngrok http 8081` or poll SCM every 5 min.
-5. Replace `YOUR_DOCKERHUB_USER` in the Jenkinsfile with your Docker Hub username.
+5. Replace `alishaddad1256` in the Jenkinsfile with your Docker Hub username.
 
 **Done when:** ☐ green pipeline with all stages ☐ a red pipeline blocked by a security gate ☐ image in the registry ☐ Jenkins commit bumped `values-dev.yaml`
 

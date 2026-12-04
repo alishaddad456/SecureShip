@@ -89,4 +89,4 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 - EKS: private nodes, API restricted to your IP, KMS-encrypted Secrets, IRSA, IMDSv2, VPC flow logs, immutable ECR tags with scan-on-push
 
 ## Replace before publishing
-`YOUR_DOCKERHUB_USER`, `YOUR_NAME`, `ACCOUNT_ID` – search with `grep -rn YOUR_ .`
+`alishaddad1256`, `YOUR_NAME`, `ACCOUNT_ID` – search with `grep -rn YOUR_ .`

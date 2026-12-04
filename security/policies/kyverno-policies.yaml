@@ -62,4 +62,4 @@ spec:
         pattern:
           spec:
             containers:
-              - image: "secureship:* | docker.io/YOUR_DOCKERHUB_USER/* | *.dkr.ecr.*.amazonaws.com/*"
+              - image: "secureship:* | docker.io/alishaddad1256/* | *.dkr.ecr.*.amazonaws.com/*"
