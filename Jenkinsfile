@@ -15,6 +15,9 @@ pipeline {
     // Jenkins runs in Docker and its workspace is a named volume, so tool containers
     // share it with --volumes-from instead of -v $PWD (which would mount an empty dir).
     VOLS = '--volumes-from jenkins'
+    // Tool containers run as a different user than Jenkins; tell Git the workspace is safe
+    // (otherwise gitleaks/semgrep fail with "detected dubious ownership").
+    GIT_SAFE = '-e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=*'
   }
 
   options {
@@ -60,12 +63,12 @@ pipeline {
       parallel {
         stage('Secrets - gitleaks') {
           steps {
-            sh 'docker run --rm $VOLS zricethezav/gitleaks:v8.21.2 detect --source "$WORKSPACE" --no-banner'
+            sh 'docker run --rm $VOLS $GIT_SAFE zricethezav/gitleaks:v8.21.2 detect --source "$WORKSPACE" --no-banner'
           }
         }
         stage('SAST - Semgrep') {
           steps {
-            sh '''docker run --rm $VOLS -w "$WORKSPACE" semgrep/semgrep semgrep scan \
+            sh '''docker run --rm $VOLS $GIT_SAFE -w "$WORKSPACE" semgrep/semgrep semgrep scan \
                     --config p/python --config p/flask --config security/semgrep-rules.yml --error app/'''
           }
         }
