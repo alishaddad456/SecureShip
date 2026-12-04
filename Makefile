@@ -47,8 +47,8 @@ kind-load: build ## Build and load the image into kind
 
 k8s-base: kind-load ## Phase 2: deploy raw manifests
 	kubectl apply -f k8s/base/00-namespace.yaml -f k8s/base/01-configmap.yaml
-	kubectl -n $(NS) create secret generic secureship-secret \
-	  --from-literal=API_TOKEN=$$(openssl rand -hex 24) --dry-run=client -o yaml | kubectl apply -f -
+	kubectl -n $(NS) get secret secureship-secret >/dev/null 2>&1 || \
+	  kubectl -n $(NS) create secret generic secureship-secret --from-literal=API_TOKEN=$$(openssl rand -hex 24)
 	kubectl apply -f k8s/base/03-deployment.yaml -f k8s/base/04-service.yaml
 	kubectl -n $(NS) rollout status deploy/secureship
 
@@ -71,8 +71,8 @@ helm-lint: ## Lint and render the chart
 
 helm-dev: kind-load ## Install chart into the dev namespace
 	kubectl create ns $(DEV_NS) --dry-run=client -o yaml | kubectl apply -f -
-	kubectl -n $(DEV_NS) create secret generic secureship-secret \
-	  --from-literal=API_TOKEN=$$(openssl rand -hex 24) --dry-run=client -o yaml | kubectl apply -f -
+	kubectl -n $(DEV_NS) get secret secureship-secret >/dev/null 2>&1 || \
+	  kubectl -n $(DEV_NS) create secret generic secureship-secret --from-literal=API_TOKEN=$$(openssl rand -hex 24)
 	helm upgrade --install secureship helm/secureship -n $(DEV_NS) \
 	  -f helm/secureship/values.yaml -f helm/secureship/values-dev.yaml --wait
 

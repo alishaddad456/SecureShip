@@ -13,8 +13,6 @@ ports:
     hostPort: 80
   websecure:
     hostPort: 443
-service:
-  type: ClusterIP
 providers:
   kubernetesIngress:
     enabled: true
