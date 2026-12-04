@@ -1,7 +1,7 @@
 replicaCount: 1
 image:
-  repository: secureship
-  tag: local
+  repository: docker.io/alishaddad1256/secureship
+  tag: "4-a29a300"
 ingress:
   host: dev.secureship.local
 env:
