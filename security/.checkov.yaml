@@ -6,6 +6,7 @@ framework:
 skip-path:
   - k8s/base/02-secret.example.yaml   # intentional example
   - reports
+  - .venv
 skip-check:
   # Image digests are pinned by the CI pipeline, not in source manifests
   - CKV_K8S_43
