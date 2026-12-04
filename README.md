@@ -70,7 +70,7 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 | 0 | Preparation | ✅ |
 | 1 | Ansible Automation | ☐ |
 | 2 | Kubernetes Fundamentals | ✅ |
-| 3 | Advanced Kubernetes | ☐ |
+| 3 | Advanced Kubernetes | ✅ |
 | 4 | Helm | ☐ |
 | 5 | DevSecOps Security | ☐ |
 | 6 | CI/CD Pipeline | ☐ |
