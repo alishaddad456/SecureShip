@@ -12,6 +12,8 @@ pipeline {
     IMAGE_REPO = 'alishaddad1256/secureship'
     GITOPS_REPO = 'github.com/alishaddad456/secureship.git'
     TRIVY_VERSION = '0.58.1'
+    // Keep Trivy's vulnerability DB in a named volume so it downloads once, not every build
+    TRIVY_CACHE = '-v trivy-cache:/root/.cache/trivy'
     // Jenkins runs in Docker and its workspace is a named volume, so tool containers
     // share it with --volumes-from instead of -v $PWD (which would mount an empty dir).
     VOLS = '--volumes-from jenkins'
@@ -22,7 +24,7 @@ pipeline {
 
   options {
     timestamps()
-    timeout(time: 30, unit: 'MINUTES')
+    timeout(time: 60, unit: 'MINUTES')
     buildDiscarder(logRotator(numToKeepStr: '20'))
     disableConcurrentBuilds()
   }
@@ -74,7 +76,7 @@ pipeline {
         }
         stage('SCA - Trivy fs') {
           steps {
-            sh '''docker run --rm $VOLS aquasec/trivy:$TRIVY_VERSION fs \
+            sh '''docker run --rm $VOLS $TRIVY_CACHE aquasec/trivy:$TRIVY_VERSION fs --timeout 20m \
                     --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 "$WORKSPACE"'''
           }
         }
@@ -96,9 +98,9 @@ pipeline {
     stage('Scan image - Trivy') {
       steps {
         sh '''
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:$TRIVY_VERSION image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $TRIVY_CACHE aquasec/trivy:$TRIVY_VERSION image --timeout 20m \
             --severity CRITICAL --ignore-unfixed --exit-code 1 $IMAGE
-          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $VOLS aquasec/trivy:$TRIVY_VERSION image \
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock $VOLS $TRIVY_CACHE aquasec/trivy:$TRIVY_VERSION image --timeout 20m \
             --format cyclonedx --output "$WORKSPACE/sbom.cdx.json" $IMAGE
         '''
         archiveArtifacts artifacts: 'sbom.cdx.json', allowEmptyArchive: true
