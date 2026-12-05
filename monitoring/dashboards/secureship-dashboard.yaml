@@ -16,15 +16,15 @@ data:
       "panels": [
         { "type": "stat", "title": "Availability (30d SLO 99.5%)", "gridPos": {"x":0,"y":0,"w":6,"h":5},
           "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 3}},
-          "targets": [{ "expr": "1 - (sum(rate(http_requests_total{status=~\"5..\"}[30d])) / sum(rate(http_requests_total[30d])))" }] },
+          "targets": [{ "expr": "1 - ((sum(rate(http_requests_total{status=~\"5..\"}[30d])) or vector(0)) / sum(rate(http_requests_total[30d])))" }] },
         { "type": "stat", "title": "Error budget remaining", "gridPos": {"x":6,"y":0,"w":6,"h":5},
           "fieldConfig": {"defaults": {"unit": "percentunit"}},
-          "targets": [{ "expr": "1 - ((sum(rate(http_requests_total{status=~\"5..\"}[30d])) / sum(rate(http_requests_total[30d]))) / 0.005)" }] },
+          "targets": [{ "expr": "1 - (((sum(rate(http_requests_total{status=~\"5..\"}[30d])) or vector(0)) / sum(rate(http_requests_total[30d]))) / 0.005)" }] },
         { "type": "timeseries", "title": "Traffic (req/s)", "gridPos": {"x":12,"y":0,"w":12,"h":8},
           "targets": [{ "expr": "sum by (endpoint) (rate(http_requests_total[1m]))", "legendFormat": "{{endpoint}}" }] },
         { "type": "timeseries", "title": "Errors (5xx ratio)", "gridPos": {"x":0,"y":5,"w":12,"h":8},
           "fieldConfig": {"defaults": {"unit": "percentunit"}},
-          "targets": [{ "expr": "sum(rate(http_requests_total{status=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))" }] },
+          "targets": [{ "expr": "(sum(rate(http_requests_total{status=~\"5..\"}[5m])) or vector(0)) / sum(rate(http_requests_total[5m]))" }] },
         { "type": "timeseries", "title": "Latency p50 / p95 / p99", "gridPos": {"x":12,"y":8,"w":12,"h":8},
           "fieldConfig": {"defaults": {"unit": "s"}},
           "targets": [
