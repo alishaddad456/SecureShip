@@ -102,11 +102,3 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 | DR | Cluster rebuilt from Git, RTO 42s |
 | Post-mortem | [Memory-pressure incident](docs/postmortems/2026-12-05-memory-pressure.md) |
 
-## Screenshots
-| Grafana | Argo CD |
-|---|---|
-| ![Grafana](docs/screenshots/grafana.png) | ![Argo CD](docs/screenshots/argocd.png) |
-| **Jenkins** | **Chaos test** |
-| ![Jenkins](docs/screenshots/jenkins.png) | ![k6](docs/screenshots/k6-chaos.png) |
-| **Pods** | **Vault** |
-| ![Pods](docs/screenshots/pods.png) | ![Vault](docs/screenshots/vault.png) |
