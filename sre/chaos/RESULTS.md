@@ -18,5 +18,5 @@ Run with: `bash sre/chaos/experiment.sh A|B`
 | Action | Status |
 |---|---|
 | Run at least 2 replicas + PDB in every environment that has an SLO | Open |
-| Add a preStop sleep (5s) so endpoints are removed before the pod stops | Open |
+| Add a preStop sleep (5s) so endpoints are removed before the pod stops | Done |
 | Note: Test A uses 2 VUs to stay under the Traefik rate limit (20 req/s → 429) | Info |

@@ -17,4 +17,9 @@ spec:
     server: https://kubernetes.default.svc
     namespace: secureship-prod
   syncPolicy:
+    # Namespace created by Argo CD gets the same Pod Security level as the base manifests
+    managedNamespaceMetadata:
+      labels:
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/warn: restricted
     syncOptions: [CreateNamespace=true]

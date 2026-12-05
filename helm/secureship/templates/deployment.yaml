@@ -71,6 +71,9 @@ spec:
           env:
             - name: APP_VERSION
               value: {{ .Values.image.tag | quote }}
+          lifecycle:
+            # Wait for Traefik/kube-proxy to drop this endpoint before shutdown (chaos finding)
+            preStop: { sleep: { seconds: 5 } }
           readinessProbe:
             httpGet: { path: /readyz, port: http }
             periodSeconds: 5

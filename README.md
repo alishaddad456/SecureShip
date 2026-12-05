@@ -1,9 +1,9 @@
 # 🚢 SecureShip – 12-Phase DevSecOps & SRE Project
 
-A production-style platform for a small shipment-tracking API, built end-to-end to demonstrate
-**DevOps, DevSecOps, GitOps, Cloud and SRE** skills for junior roles in Saudi Arabia and the UAE.
+A production-style delivery platform for a small shipment-tracking API, built and operated end-to-end:
+secure CI/CD, GitOps, Kubernetes hardening, secrets management, observability and SRE practices.
 
-> Control machine: **Kali Linux** · Local cluster: **kind** · Cloud: **AWS EKS (me-central-1, UAE)** – only when you approve the cost.
+> Control machine: **Kali Linux** · Local cluster: **kind** (3 nodes, Calico) · Cloud: **AWS EKS** (Terraform code ready, not yet applied).
 
 ![pipeline](https://img.shields.io/badge/CI-Jenkins-red) ![gitops](https://img.shields.io/badge/CD-Argo%20CD-orange) ![security](https://img.shields.io/badge/security-Trivy%20%7C%20Semgrep%20%7C%20Checkov-blue) ![iac](https://img.shields.io/badge/IaC-Terraform%20%7C%20Ansible-purple)
 
@@ -11,7 +11,7 @@ A production-style platform for a small shipment-tracking API, built end-to-end 
 ```mermaid
 flowchart LR
   dev[Developer on Kali] -->|git push| gh[(GitHub repo)]
-  gh -->|webhook| jk[Jenkins]
+  gh -->|SCM poll| jk[Jenkins]
   subgraph CI [CI pipeline - Phase 5/6]
     jk --> t[pytest] --> s[gitleaks · Semgrep · Trivy fs · Checkov] --> b[docker build] --> ti[Trivy image + SBOM] --> p[push]
   end
@@ -24,7 +24,7 @@ flowchart LR
     vault[Vault] -->|agent injector| app
     prom[Prometheus] -->|scrape /metrics| app
     prom --> graf[Grafana] 
-    prom --> am[Alertmanager] --> slack[Slack]
+    prom --> am[Alertmanager]
   end
   reg --> app
   user[User] --> tr
@@ -46,7 +46,7 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 | `monitoring/` | 8 | kube-prometheus-stack values, alert rules, Golden Signals dashboard |
 | `vault/` | 9 | Vault Helm values, least-privilege policy, init/unseal/K8s-auth script |
 | `terraform/eks/` | 10 | VPC, EKS (KMS, IRSA, IMDSv2, audit logs), ECR, budget alert |
-| `sre/` | 11 | SLO doc, burn-rate alerts, k6 load test, chaos scripts, Velero DR drill |
+| `sre/` | 11 | SLO doc, burn-rate alerts, k6 load test, chaos experiments + results, DR runbook, post-mortem |
 | `docs/` | 12 | Roadmap, architecture, runbook, interview questions |
 
 ## Quick start (local, free)
@@ -63,7 +63,7 @@ make help            # every other target
 ```
 
 ## Roadmap
-Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact commands, what to screenshot and a "done" checklist.
+Each phase is documented in **[docs/ROADMAP.md](docs/ROADMAP.md)** with goals, commands and a "done" checklist.
 
 | # | Phase | Status |
 |---|---|---|
@@ -86,10 +86,7 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 - Pod Security Admission `restricted`, default-deny NetworkPolicies, least-privilege RBAC
 - Pipeline blocks on leaked secrets, SAST findings, HIGH/CRITICAL CVEs and IaC misconfigurations; SBOM per build
 - Secrets in Vault (Kubernetes auth, read-only policy) – never in Git
-- EKS: private nodes, API restricted to your IP, KMS-encrypted Secrets, IRSA, IMDSv2, VPC flow logs, immutable ECR tags with scan-on-push
-
-## Replace before publishing
-`alishaddad1256`, `YOUR_NAME`, `ACCOUNT_ID` – search with `grep -rn YOUR_ .`
+- EKS (Terraform, not yet applied): private nodes, API restricted to your IP, KMS-encrypted Secrets, IRSA, IMDSv2, VPC flow logs, immutable ECR tags with scan-on-push
 
 ## Results (measured on kind, 3 nodes)
 | Area | Result |

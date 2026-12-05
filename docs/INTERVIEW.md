@@ -7,8 +7,9 @@ Answer with **your project** as the example. Short model answers are given; expa
 > pipeline with tests, secret scanning, SAST, dependency and image scanning; the image is pushed
 > and Jenkins updates a Helm values file in Git. Argo CD deploys it to Kubernetes and reverts any
 > drift. Secrets come from Vault, Prometheus and Grafana track SLOs with burn-rate alerts, and I
-> validated reliability with k6 load tests, chaos experiments and a Velero restore drill. I then
-> provisioned the same platform on EKS with Terraform and tore it down to control cost."
+> validated reliability with k6 load tests and chaos experiments: with one replica a pod kill broke
+> the SLO (24% errors), with two replicas and a PDB it held (0.28%). I rebuilt the cluster from Git
+> in 42 seconds and wrote a blameless post-mortem for a real memory-pressure incident."
 
 ## Linux & Ansible
 1. **What makes an Ansible playbook idempotent?** Modules describe desired state; re-running changes nothing. I proved it with `changed=0` on the second run.

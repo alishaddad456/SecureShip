@@ -55,8 +55,10 @@ def _record(resp):
 def _authorized() -> bool:
     # Token comes from a Kubernetes Secret or Vault - never hard-coded. Read per request.
     token = os.getenv("API_TOKEN", "")
-    if not token:              # auth disabled in local dev
-        return True
+    if not token:
+        # Fail closed: a missing secret must not silently disable auth.
+        # Only a local dev run (APP_ENV=local, the default) may skip auth.
+        return APP_ENV == "local"
     supplied = request.headers.get("Authorization", "")
     return hmac.compare_digest(supplied, f"Bearer {token}")
 

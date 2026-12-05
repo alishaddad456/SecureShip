@@ -36,6 +36,12 @@ def test_not_found(client):
     assert client.get("/api/v1/shipments/nope").status_code == 404
 
 
+def test_fails_closed_without_token_outside_local(client, monkeypatch):
+    import app as app_module
+    monkeypatch.setattr(app_module, "APP_ENV", "prod")
+    assert client.post("/api/v1/shipments", json={"destination": "Jeddah"}).status_code == 401
+
+
 def test_metrics(client):
     client.get("/healthz")
     body = client.get("/metrics").data.decode()

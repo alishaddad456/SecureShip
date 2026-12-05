@@ -1,4 +1,9 @@
-# Disaster Recovery – backup & restore with Velero
+# Disaster Recovery
+
+> **Executed drill (2026-12-05):** cluster deleted and rebuilt from Git with Argo CD - **RTO 42s**.
+> The Velero steps below (PVs, runtime Secrets, Vault data) are the next step and have not been run yet.
+
+## Backup & restore with Velero
 
 **Targets:** RPO ≤ 1 h (hourly backups) · RTO ≤ 30 min (restore + verify)
 
