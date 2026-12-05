@@ -76,7 +76,7 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 | 6 | CI/CD Pipeline | ✅ |
 | 7 | GitOps with Argo CD | ✅ |
 | 8 | Monitoring & Observability | ✅ |
-| 9 | Secrets Management | ☐ |
+| 9 | Secrets Management | ✅ |
 | 10 | AWS EKS 💰 | ☐ |
 | 11 | SRE & Reliability Engineering | ☐ |
 | 12 | Portfolio & Interview Preparation | ☐ |
