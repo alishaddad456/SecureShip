@@ -11,3 +11,5 @@ autoscaling:
   enabled: false
 pdb:
   enabled: false
+serviceMonitor:
+  enabled: true
