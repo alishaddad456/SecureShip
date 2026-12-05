@@ -35,7 +35,12 @@ v vault operator unseal "$UNSEAL_KEY" >/dev/null && echo "Vault unsealed."
 vt() { kubectl -n $NS exec -i vault-0 -- env VAULT_TOKEN="$ROOT_TOKEN" vault "$@"; }
 
 vt secrets enable -path=secret kv-v2 2>/dev/null || echo "kv-v2 already enabled"
-vt kv put secret/secureship/app API_TOKEN="$(openssl rand -hex 24)"
+# Create the app secret only once - re-running this script (e.g. to unseal) must not rotate it
+if vt kv get secret/secureship/app >/dev/null 2>&1; then
+  echo "secret/secureship/app already exists - keeping it"
+else
+  vt kv put secret/secureship/app API_TOKEN="$(openssl rand -hex 24)"
+fi
 
 vt auth enable kubernetes 2>/dev/null || echo "kubernetes auth already enabled"
 vt write auth/kubernetes/config kubernetes_host="https://kubernetes.default.svc:443"
@@ -50,5 +55,5 @@ vt write auth/kubernetes/role/secureship \
 echo
 echo "Done. Enable it the GitOps way: set 'vault: { enabled: true }' in helm/secureship/values-dev.yaml,"
 echo "commit and push - Argo CD rolls it out. (Before Phase 7: helm upgrade ... --set vault.enabled=true)"
-echo "Verify: kubectl -n $APP_NS exec deploy/secureship -c app -- cat /vault/secrets/app.env"
-echo "Rotate: vt kv put secret/secureship/app API_TOKEN=... then: kubectl -n $APP_NS rollout restart deploy/secureship"
+echo "Verify: kubectl -n $APP_NS exec deploy/secureship-dev -c app -- test -s /vault/secrets/app.env && echo OK"
+echo "Rotate: vault kv put secret/secureship/app API_TOKEN=... then delete the app pod: kubectl -n $APP_NS delete pod -l app.kubernetes.io/name=secureship"
