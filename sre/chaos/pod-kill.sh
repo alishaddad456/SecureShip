@@ -9,7 +9,9 @@ ROUNDS=${ROUNDS:-10}
 SELECTOR=${SELECTOR:-app.kubernetes.io/name=secureship}
 
 for i in $(seq 1 "$ROUNDS"); do
-  pod=$(kubectl -n "$NS" get pods -l "$SELECTOR" -o name | shuf -n1)
+  # Only pick pods that are Running (skip ones already Terminating)
+  pod=$(kubectl -n "$NS" get pods -l "$SELECTOR" --no-headers | awk '$3=="Running"{print "pod/"$1}' | shuf -n1)
+  if [ -z "$pod" ]; then echo "[$(date +%T)] no Running pod - skipping round $i"; sleep "$INTERVAL"; continue; fi
   echo "[$(date +%T)] round $i/$ROUNDS: deleting $pod"
   kubectl -n "$NS" delete "$pod" --wait=false
   sleep "$INTERVAL"
