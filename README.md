@@ -79,7 +79,7 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 | 9 | Secrets Management | ✅ |
 | 10 | AWS EKS 💰 | ☐ |
 | 11 | SRE & Reliability Engineering | ✅ |
-| 12 | Portfolio & Interview Preparation | ☐ |
+| 12 | Portfolio & Interview Preparation | ✅ |
 
 ## Security highlights
 - Non-root, read-only root filesystem, all capabilities dropped, seccomp `RuntimeDefault`
@@ -90,3 +90,23 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 
 ## Replace before publishing
 `alishaddad1256`, `YOUR_NAME`, `ACCOUNT_ID` – search with `grep -rn YOUR_ .`
+
+## Results (measured on kind, 3 nodes)
+| Area | Result |
+|---|---|
+| CI/CD | Jenkins: secrets, SAST, SCA, IaC, image scan, SBOM, push, GitOps bump - all gated |
+| GitOps | Argo CD auto-sync; manual drift self-healed in ~1s |
+| Secrets | Vault Agent injection, Kubernetes auth, least-privilege policy, rotation without rebuild |
+| Load test | 20 VUs, 114 req/s, p95 106 ms, 0.00% errors |
+| Chaos | 1 replica: 24% errors (SLO broken); 2 replicas + PDB: 0.28% (SLO met) - see [RESULTS](sre/chaos/RESULTS.md) |
+| DR | Cluster rebuilt from Git, RTO 42s |
+| Post-mortem | [Memory-pressure incident](docs/postmortems/2026-12-05-memory-pressure.md) |
+
+## Screenshots
+| Grafana | Argo CD |
+|---|---|
+| ![Grafana](docs/screenshots/grafana.png) | ![Argo CD](docs/screenshots/argocd.png) |
+| **Jenkins** | **Chaos test** |
+| ![Jenkins](docs/screenshots/jenkins.png) | ![k6](docs/screenshots/k6-chaos.png) |
+| **Pods** | **Vault** |
+| ![Pods](docs/screenshots/pods.png) | ![Vault](docs/screenshots/vault.png) |
