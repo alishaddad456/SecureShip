@@ -78,7 +78,7 @@ Follow **[docs/ROADMAP.md](docs/ROADMAP.md)** – each phase has goals, exact co
 | 8 | Monitoring & Observability | ✅ |
 | 9 | Secrets Management | ✅ |
 | 10 | AWS EKS 💰 | ☐ |
-| 11 | SRE & Reliability Engineering | ☐ |
+| 11 | SRE & Reliability Engineering | ✅ |
 | 12 | Portfolio & Interview Preparation | ☐ |
 
 ## Security highlights
