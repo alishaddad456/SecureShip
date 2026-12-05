@@ -13,3 +13,5 @@ pdb:
   enabled: false
 serviceMonitor:
   enabled: true
+vault:
+  enabled: true
