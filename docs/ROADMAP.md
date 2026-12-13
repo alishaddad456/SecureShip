@@ -77,8 +77,9 @@ kubectl auth can-i patch deployments  -n secureship --as=system:serviceaccount:s
 kubectl run np-test --rm -it --image=busybox:1.37 -n default -- wget -qO- -T 3 http://secureship.secureship
 # HPA
 kubectl -n secureship get hpa -w      # while running: k6 run -e BASE_URL=http://secureship.local sre/k6/load-test.js
-# Storage
-kubectl -n secureship delete pod audit-writer-0 && kubectl -n secureship exec audit-writer-0 -- tail /data/audit.log
+# Storage: PostgreSQL keeps its data on a PersistentVolume (k8s/base/05-postgres.yaml)
+kubectl -n secureship get pvc
+kubectl -n secureship delete pod secureship-postgresql-0     # data survives: list shipments again
 ```
 **Done when:** ☐ ingress works ☐ netpol blocks other namespaces ☐ HPA scales > 2 ☐ data survives pod deletion
 
@@ -107,10 +108,9 @@ helm -n secureship-dev rollback secureship 1
 1. `make build && make scan` – read every report in `reports/`.
 2. **Break it on purpose** (on a branch) and capture the failing scan:
    - add `PASSWORD = "hunter2"` to `app.py` → Semgrep + gitleaks fail
-   - change base image to `python:3.8` → Trivy reports CVEs
+   - pin an old library (e.g. `flask==2.2.0`) or base image (`python:3.8`) → Trivy reports CVEs
    - remove `runAsNonRoot` from the chart → Checkov fails
 3. Fix, re-scan, keep both screenshots (before/after) – this is your best interview story.
-4. Optional: install Kyverno and apply `security/policies/` – try deploying `nginx:latest`.
 
 **Done when:** ☐ clean scan ☐ 3 documented "caught it" examples ☐ SBOM generated
 
@@ -183,42 +183,12 @@ kubectl -n secureship-dev get pod -l app.kubernetes.io/name=secureship -o jsonpa
 - Try reading another path with the app's role → `permission denied`.
 - Explain: why Vault > K8s Secrets (base64 ≠ encryption, audit log, dynamic secrets, TTLs).
 
-**Stretch:** External Secrets Operator; Vault dynamic DB credentials; auto-unseal with AWS KMS.
+**Stretch:** Vault database secrets engine - short-lived PostgreSQL passwords instead of the static `secureship-db` Secret.
 **Done when:** ☐ app reads secret from `/vault/secrets` ☐ rotation demonstrated ☐ policy denial shown
 
 ---
 
-## Phase 10 – AWS EKS 💰
-**Goal:** run the same platform on real cloud infrastructure, safely and cheaply.
-
-**Cost (estimate, check the AWS pricing page for your region):** EKS control plane ~$0.10/h ·
-NAT gateway ~$0.05/h + data · 2× t3.medium SPOT ~$0.03/h · ALB ~$0.03/h →
-**roughly $0.20–0.25/hour ≈ $5–6 per 24 h.** Build → demo → screenshot → **destroy the same day.**
-
-**Do**
-```bash
-aws configure                      # IAM user with MFA - never the root account
-cd terraform/eks && cp terraform.tfvars.example terraform.tfvars   # set admin_cidrs to YOUR_IP/32
-make tf-init && make tf-plan       # free - review it
-make tf-apply                      # billing starts (~15 min)
-aws eks update-kubeconfig --region me-central-1 --name secureship-eks
-# push image to ECR
-aws ecr get-login-password | docker login --username AWS --password-stdin ACCOUNT_ID.dkr.ecr.me-central-1.amazonaws.com
-docker tag secureship:local ACCOUNT_ID.dkr.ecr.me-central-1.amazonaws.com/secureship:1.0.0 && docker push $_
-# AWS Load Balancer Controller (role ARN from terraform output)
-helm repo add eks https://aws.github.io/eks-charts
-helm install aws-load-balancer-controller eks/aws-load-balancer-controller -n kube-system \
-  --set clusterName=secureship-eks \
-  --set serviceAccount.annotations."eks\.amazonaws\.com/role-arn"=$(terraform output -raw lb_controller_role_arn)
-helm upgrade --install secureship helm/secureship -n secureship-prod --create-namespace \
-  -f helm/secureship/values.yaml -f helm/secureship/values-prod.yaml --set vault.enabled=false
-make tf-destroy                    # ALWAYS. Delete Ingress/LoadBalancers first so ALBs don't block VPC deletion.
-```
-**Done when:** ☐ app reachable via ALB ☐ ECR scan results screenshot ☐ `terraform destroy` completed ☐ bill checked
-
----
-
-## Phase 11 – SRE & Reliability Engineering
+## Phase 10 – SRE & Reliability Engineering
 **Goal:** define reliability with numbers and prove the system meets them.
 
 **Do** (read `sre/SLO.md` first)
@@ -226,22 +196,22 @@ make tf-destroy                    # ALWAYS. Delete Ingress/LoadBalancers first 
 2. Baseline: `make loadtest` → save the k6 summary (thresholds = SLOs).
 3. Chaos: run `make chaos-pods` **during** a load test → did availability stay ≥ 99.5 %?
 4. Remove the PDB / set replicas=1 and repeat → show the SLO breach. That contrast is the lesson.
-5. DR drill from `sre/dr/DR.md`; record RPO/RTO in the drill log.
+5. DR drill from `sre/dr/DR.md` (rebuild from Git); record the RTO.
 6. Write one blameless post-mortem in `docs/postmortems/` for whatever broke.
 
 **Done when:** ☐ k6 report ☐ chaos result with/without PDB ☐ DR drill timings ☐ 1 post-mortem
 
 ---
 
-## Phase 12 – Portfolio & Interview Preparation
+## Phase 11 – Portfolio & Interview Preparation
 **Goal:** turn the work into something a recruiter understands in 60 seconds.
 
 **Do**
-- Screenshots into `docs/screenshots/` (Jenkins stages, Argo CD tree, Grafana under load, Trivy fail, Vault UI, AWS console).
+- Screenshots into `docs/screenshots/` (Jenkins stages, Argo CD tree, Grafana under load, Trivy fail, Vault UI).
 - Architecture diagram: render the Mermaid in README or redraw in draw.io / Excalidraw.
 - Record a **5-minute demo video**: commit → pipeline → Argo CD → Grafana → chaos.
 - Update README status table; pin the repo on GitHub; add to LinkedIn "Projects" + a post per milestone.
 - Practise `docs/INTERVIEW.md` out loud. Use STAR: Situation, Task, Action, Result.
-- Certifications that pair well for KSA/UAE junior roles: AWS Cloud Practitioner → SAA, CKA, Terraform Associate.
+- Certifications that pair well with this project: CKA (Kubernetes), then a cloud fundamentals exam.
 
 **Done when:** ☐ README with screenshots ☐ demo video link ☐ can answer every question in INTERVIEW.md

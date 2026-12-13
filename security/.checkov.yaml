@@ -1,5 +1,4 @@
 framework:
-  - terraform
   - kubernetes
   - helm
   - dockerfile

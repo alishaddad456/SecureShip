@@ -34,4 +34,4 @@ Alert on how *fast* the budget is being consumed, not on raw error rate (see `sl
 | Pod failure | `sre/chaos/pod-kill.sh` | PDB + replicas keep the service up; SLI does not drop |
 | Node failure | `sre/chaos/node-drain.sh` | Workloads reschedule; topology spread works |
 | Drift | `kubectl scale deploy/secureship --replicas=0 -n secureship-dev` | Argo CD self-heals within ~3 min |
-| Disaster recovery | `sre/dr/DR.md` | Restore namespace from Velero backup; measure RTO/RPO |
+| Disaster recovery | `sre/dr/DR.md` | Rebuild the cluster from Git with Argo CD; measure RTO |

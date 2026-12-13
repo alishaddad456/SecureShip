@@ -23,10 +23,49 @@ kubectl -n secureship-dev logs <pod> -c app --previous
 ```bash
 kubectl -n vault exec vault-0 -- vault operator unseal <key from vault/vault-init.json>
 ```
-Prod fix: auto-unseal with AWS KMS.
+Real production: 5 key shares + auto-unseal (cloud KMS or Transit), so a restart needs no human.
 
 ## Argo CD app OutOfSync / Degraded
 `argocd app get secureship-dev` → read the failing resource → fix in Git, never with kubectl.
 
-## AWS bill higher than expected
-`aws ce get-cost-and-usage` or Cost Explorer → usual suspects: NAT gateway data, forgotten ALB, EBS volumes, EKS still running. Run `make tf-destroy`.
+## Database unavailable
+**Alert:** `SecureShipDatabaseErrors` · **Symptom:** `/readyz` returns 503 `{"reason":"database"}`, API returns 503 `database_unavailable`.
+```bash
+kubectl -n secureship-dev get pods -l app.kubernetes.io/name=secureship-postgresql
+kubectl -n secureship-dev logs secureship-dev-postgresql-0 --tail=50
+kubectl -n secureship-dev get pvc                      # Pending = no storage
+```
+- Pods stop receiving traffic (readiness) but are NOT restarted (liveness has no DB check) - by design.
+- When PostgreSQL is back, the app reconnects by itself (`pool_pre_ping`) - no restart needed.
+- `secureship-db` Secret missing → `make secrets`.
+
+## 401 / 403 from the API
+- **401** = no or wrong token. **403** = read-only token used on POST/PATCH.
+- Tokens: `kubectl -n secureship get secret secureship-secret -o jsonpath='{.data.API_TOKEN}' | base64 -d`
+  (dev with Vault: `vault kv get secret/secureship/app`).
+- Every API call returns `X-Request-ID`; search the JSON logs for it.
+
+## Rotate an API token
+- Kubernetes Secret: `kubectl -n secureship patch secret secureship-secret --type merge -p '{"stringData":{"API_TOKEN":"<new>"}}'` then `kubectl -n secureship rollout restart deploy/secureship`.
+- Vault: `vault kv patch secret/secureship/app API_TOKEN=<new>` then `kubectl -n secureship-dev rollout restart deploy`.
+
+## Alerts are not delivered
+```bash
+SLACK_WEBHOOK_URL=https://hooks.slack.com/services/... make monitoring-install   # stores it as a Secret
+make alert-test                                                                    # fires a test alert
+```
+
+## Changed a ConfigMap but the app still uses the old value
+Env vars from a ConfigMap are read only when the container starts.
+- **Helm (dev/prod):** handled automatically - the `checksum/config` annotation changes, so the pods roll.
+- **Raw manifests:** `kubectl -n secureship rollout restart deploy/secureship && kubectl -n secureship rollout status deploy/secureship`
+
+## Planned node maintenance (drain)
+The PodDisruptionBudget (`minAvailable: 1`) makes `drain` evict one replica at a time, so the API stays up.
+```bash
+NODE=$(kubectl -n secureship get pod -l app=secureship -o jsonpath='{.items[0].spec.nodeName}')
+kubectl drain "$NODE" --ignore-daemonsets --delete-emptydir-data --pod-selector=app=secureship
+kubectl -n secureship get pods -o wide
+kubectl uncordon "$NODE"
+```
+Do not drain the nodes running `vault-0` or `*-postgresql-0` without a plan: their data is on local volumes.

@@ -5,12 +5,10 @@ __pycache__/
 .venv/
 reports/
 *.retry
-.terraform/
 *.tfstate
 *.tfstate.*
 *.tfvars
 !*.tfvars.example
-.terraform.lock.hcl
 kubeconfig*
 vault-init.json
 .env

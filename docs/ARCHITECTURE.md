@@ -11,7 +11,7 @@ sequenceDiagram
   participant A as Argo CD
   participant K as Kubernetes
   D->>G: git push (feature → PR → main)
-  G->>J: webhook
+  G->>J: SCM poll (Jenkins runs locally, so GitHub cannot call it)
   J->>J: pytest · gitleaks · Semgrep · Trivy fs · Checkov
   J->>J: docker build → Trivy image (fail on CRITICAL) → SBOM
   J->>R: push secureship:<build>-<sha>
@@ -33,6 +33,8 @@ flowchart TB
     svc --> p2[Pod app + vault-agent]
     hpa[HPA 2→6] -.-> p1
     pdb[PDB minAvailable 1] -.-> p2
+    p1 --> pg[(PostgreSQL StatefulSet<br/>PersistentVolume)]
+    p2 --> pg
   end
   subgraph vaultns[ns: vault]
     v[(Vault kv-v2)]
@@ -45,33 +47,14 @@ flowchart TB
   prom -->|ServiceMonitor /metrics| svc
 ```
 
-## 3. AWS (Phase 10)
-```mermaid
-flowchart TB
-  inet((Internet)) --> alb[ALB · HTTPS · ACM cert]
-  subgraph vpc[VPC 10.20.0.0/16 · 2 AZs · flow logs]
-    subgraph pub[Public subnets]
-      alb
-      nat[NAT gateway ×1]
-    end
-    subgraph priv[Private subnets]
-      ng[EKS managed node group<br/>t3.medium SPOT · IMDSv2 · encrypted gp3]
-    end
-  end
-  cp[EKS control plane<br/>API restricted to admin IP · audit logs · KMS secrets] --- ng
-  alb --> ng
-  ng --> nat --> inet
-  ng -->|IRSA| ecr[(ECR · immutable tags · scan on push)]
-  budget[AWS Budget alert] -.-> you((You))
-```
-
-## 4. Key design decisions
+## 3. Key design decisions
 | Decision | Why | Trade-off |
 |---|---|---|
-| kind locally, EKS later | Learn for free; cloud only for the final proof | kind lacks cloud LBs/IAM |
+| kind only (no cloud) | Free, reproducible on one laptop; everything is a DevOps skill, not a cloud bill | No managed load balancer or managed database |
 | Calico on kind | kindnet does not enforce NetworkPolicy | Extra install step |
 | Traefik ingress | ingress-nginx was retired by the Kubernetes project in 2026 | Traefik CRDs for middlewares |
 | Jenkins + Argo CD | Jenkins is still very common in Gulf enterprises/banks; Argo CD is the GitOps standard | Two tools to run |
 | Vault agent injector | No secrets in Git or etcd; works on any cluster | Sidecar per pod |
-| Single NAT gateway, SPOT nodes | Lab cost | Not HA – document it, don't hide it |
-| In-memory data store | Keeps focus on the platform | Stretch goal: RDS PostgreSQL |
+| PostgreSQL StatefulSet + Alembic migrations | All replicas share data; survives pod restarts; schema versioned in Git | Single DB pod = single point of failure (an operator such as CloudNativePG would add replicas) |
+| Two API tokens (read / write) | Simple authorization that fits a service-to-service API | No per-user identity (next step: OIDC/JWT) |
+| One scanner per job | gitleaks = secrets, Semgrep = code, Trivy = dependencies + image, Checkov = config | Fewer tools to maintain, no duplicate findings |

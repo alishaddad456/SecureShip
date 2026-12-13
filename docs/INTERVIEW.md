@@ -15,7 +15,7 @@ Answer with **your project** as the example. Short model answers are given; expa
 1. **What makes an Ansible playbook idempotent?** Modules describe desired state; re-running changes nothing. I proved it with `changed=0` on the second run.
 2. **Handlers?** Tasks triggered by `notify`, run once at the end – e.g. restart sshd only if config changed.
 3. **How did you harden servers?** Key-only SSH, no root login, UFW default-deny, fail2ban, unattended upgrades, auditd, sysctl hardening.
-4. **Ansible vs Terraform?** Terraform provisions infrastructure (declarative, state file); Ansible configures what runs on it.
+4. **Ansible vs Helm/Kubernetes?** Ansible configures servers (packages, users, SSH); Helm and Kubernetes manage what runs inside the cluster.
 
 ## Docker
 5. **Why multi-stage builds?** Smaller image, no build tools in runtime → fewer CVEs.
@@ -27,7 +27,7 @@ Answer with **your project** as the example. Short model answers are given; expa
 9. **Liveness vs readiness probe?** Readiness removes the pod from the Service; liveness restarts it.
 10. **Service types?** ClusterIP (mine), NodePort, LoadBalancer; Ingress for L7 routing.
 11. **How does HPA work?** metrics-server CPU → target 70 % → scales 2–6; I watched it during k6.
-12. **What is a NetworkPolicy and what enforces it?** The CNI (Calico locally, VPC CNI on EKS). I used default-deny + explicit allows.
+12. **What is a NetworkPolicy and what enforces it?** The CNI plugin (Calico on my kind cluster) - plain kindnet would ignore it. I used default-deny + explicit allows.
 13. **RBAC: Role vs ClusterRole?** Namespaced vs cluster-wide. Tested with `kubectl auth can-i --as`.
 14. **Requests vs limits? What happens on memory limit breach?** Scheduling vs cap; OOMKilled.
 15. **Pod stuck in Pending / CrashLoopBackOff / ImagePullBackOff – how do you debug?** `describe`, events, `logs --previous`.
@@ -41,7 +41,7 @@ Answer with **your project** as the example. Short model answers are given; expa
 
 ## DevSecOps
 21. **What is shift-left?** Find issues in the pipeline, not in production.
-22. **SAST vs DAST vs SCA?** Code (Semgrep) vs running app (e.g. OWASP ZAP) vs dependencies (Trivy, pip-audit).
+22. **SAST vs DAST vs SCA?** Code (Semgrep) vs running app (e.g. OWASP ZAP) vs dependencies (Trivy). One tool per job: gitleaks = secrets, Semgrep = code, Trivy = dependencies + image, Checkov = config.
 23. **What is an SBOM and why care?** Inventory of components – answer "are we affected by CVE-X?" in minutes.
 24. **Give an example of a gate catching something.** (Use your Phase 5 screenshots.)
 25. **What would you do about a CRITICAL CVE without a fix?** Assess exploitability, mitigate, document an exception with expiry, monitor.
@@ -61,16 +61,16 @@ Answer with **your project** as the example. Short model answers are given; expa
 33. **SLI vs SLO vs SLA?** See `sre/SLO.md`. 99.5 % ≈ 3.6 h of budget per 30 days.
 34. **What is an error budget and how is it used?** Allowed unreliability; drives release decisions.
 35. **Why burn-rate alerts instead of "error rate > X"?** Fewer false pages, faster detection of real budget loss.
-36. **RPO vs RTO?** Data loss tolerated vs time to restore; I measured both in a DR drill.
+36. **RPO vs RTO?** Data loss tolerated vs time to restore; my GitOps rebuild drill measured RTO = 42 s. Database backups (pg_dump to a volume) are the next step for RPO.
 37. **Describe a blameless post-mortem.**
 38. **Toil – what is it and how did you reduce it?** Manual repetitive work → Makefile, Ansible, GitOps.
 
-## AWS
-39. **Public vs private subnets? Why a NAT gateway?** Nodes in private subnets reach the internet via NAT; ALB in public.
-40. **What is IRSA?** IAM roles for pods via OIDC – no node-wide credentials. I used it for the EBS CSI driver and LB controller.
-41. **Why IMDSv2 with hop limit 1?** Stops pods stealing the node role through the metadata service (SSRF).
-42. **How did you control cost?** SPOT, single NAT, budget alert, destroy after each session.
-43. **Terraform state – where and why lock it?** S3 backend with locking; prevents concurrent corruption; never commit state.
+## Data & API security
+39. **Why did you replace the in-memory store with PostgreSQL?** Each pod had its own copy: a restart lost data and a shipment created on pod A was 404 on pod B. Now all replicas share one database.
+40. **Deployment vs StatefulSet?** A StatefulSet gives a stable name (`postgresql-0`) and its own PersistentVolume per pod; the app is stateless, so it stays a Deployment.
+41. **How do you run migrations safely with several replicas?** Alembic runs at container start inside a PostgreSQL advisory lock, so pods migrate one at a time; I tested 3 at once.
+42. **Authentication vs authorization?** Authn = who you are (valid token, else 401). Authz = what you may do (read token on a write endpoint gets 403).
+43. **Why does /readyz check the database but /healthz does not?** A DB outage should stop traffic to the pod (readiness), not restart every pod in a loop (liveness).
 
 ## Behavioural (STAR)
 44. Tell me about something that broke and how you fixed it.
