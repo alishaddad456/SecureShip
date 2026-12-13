@@ -11,29 +11,209 @@ data:
       "title": "SecureShip - Golden Signals",
       "uid": "secureship-golden",
       "schemaVersion": 39,
-      "time": { "from": "now-1h", "to": "now" },
+      "time": {
+        "from": "now-1h",
+        "to": "now"
+      },
       "refresh": "30s",
       "panels": [
-        { "type": "stat", "title": "Availability (30d SLO 99.5%)", "gridPos": {"x":0,"y":0,"w":6,"h":5},
-          "fieldConfig": {"defaults": {"unit": "percentunit", "decimals": 3}},
-          "targets": [{ "expr": "1 - ((sum(rate(http_requests_total{status=~\"5..\"}[30d])) or vector(0)) / sum(rate(http_requests_total[30d])))" }] },
-        { "type": "stat", "title": "Error budget remaining", "gridPos": {"x":6,"y":0,"w":6,"h":5},
-          "fieldConfig": {"defaults": {"unit": "percentunit"}},
-          "targets": [{ "expr": "1 - (((sum(rate(http_requests_total{status=~\"5..\"}[30d])) or vector(0)) / sum(rate(http_requests_total[30d]))) / 0.005)" }] },
-        { "type": "timeseries", "title": "Traffic (req/s)", "gridPos": {"x":12,"y":0,"w":12,"h":8},
-          "targets": [{ "expr": "sum by (endpoint) (rate(http_requests_total[1m]))", "legendFormat": "{{endpoint}}" }] },
-        { "type": "timeseries", "title": "Errors (5xx ratio)", "gridPos": {"x":0,"y":5,"w":12,"h":8},
-          "fieldConfig": {"defaults": {"unit": "percentunit"}},
-          "targets": [{ "expr": "(sum(rate(http_requests_total{status=~\"5..\"}[5m])) or vector(0)) / sum(rate(http_requests_total[5m]))" }] },
-        { "type": "timeseries", "title": "Latency p50 / p95 / p99", "gridPos": {"x":12,"y":8,"w":12,"h":8},
-          "fieldConfig": {"defaults": {"unit": "s"}},
+        {
+          "type": "stat",
+          "title": "Availability (30d SLO 99.5%)",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 5
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit",
+              "decimals": 3
+            }
+          },
           "targets": [
-            { "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "p50" },
-            { "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "p95" },
-            { "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))", "legendFormat": "p99" } ] },
-        { "type": "timeseries", "title": "Saturation - CPU per pod", "gridPos": {"x":0,"y":13,"w":12,"h":8},
-          "targets": [{ "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"secureship.*\",container=\"app\"}[5m]))", "legendFormat": "{{pod}}" }] },
-        { "type": "timeseries", "title": "Shipments created / min", "gridPos": {"x":12,"y":16,"w":12,"h":6},
-          "targets": [{ "expr": "sum(rate(shipments_created_total[1m])) * 60" }] }
-      ]
+            {
+              "expr": "1 - ((sum(rate(http_requests_total{namespace=~\"$namespace\",status=~\"5..\"}[30d])) or vector(0)) / sum(rate(http_requests_total{namespace=~\"$namespace\"}[30d])))"
+            }
+          ]
+        },
+        {
+          "type": "stat",
+          "title": "Error budget remaining",
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 5
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            }
+          },
+          "targets": [
+            {
+              "expr": "1 - (((sum(rate(http_requests_total{namespace=~\"$namespace\",status=~\"5..\"}[30d])) or vector(0)) / sum(rate(http_requests_total{namespace=~\"$namespace\"}[30d]))) / 0.005)"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Traffic (req/s)",
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "sum by (endpoint) (rate(http_requests_total{namespace=~\"$namespace\"}[1m]))",
+              "legendFormat": "{{endpoint}}"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Errors (5xx ratio)",
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "percentunit"
+            }
+          },
+          "targets": [
+            {
+              "expr": "(sum(rate(http_requests_total{namespace=~\"$namespace\",status=~\"5..\"}[5m])) or vector(0)) / sum(rate(http_requests_total{namespace=~\"$namespace\"}[5m]))"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Latency p50 / p95 / p99",
+          "gridPos": {
+            "x": 12,
+            "y": 8,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            }
+          },
+          "targets": [
+            {
+              "expr": "histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket{namespace=~\"$namespace\"}[5m])))",
+              "legendFormat": "p50"
+            },
+            {
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{namespace=~\"$namespace\"}[5m])))",
+              "legendFormat": "p95"
+            },
+            {
+              "expr": "histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket{namespace=~\"$namespace\"}[5m])))",
+              "legendFormat": "p99"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Saturation - CPU per pod",
+          "gridPos": {
+            "x": 0,
+            "y": 13,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "expr": "sum by (pod) (rate(container_cpu_usage_seconds_total{namespace=~\"$namespace\",container=\"app\"}[5m]))",
+              "legendFormat": "{{pod}}"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Shipments created / min",
+          "gridPos": {
+            "x": 12,
+            "y": 16,
+            "w": 12,
+            "h": 6
+          },
+          "targets": [
+            {
+              "expr": "sum(rate(shipments_created_total{namespace=~\"$namespace\"}[1m])) * 60"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Database errors & rejected requests (per min)",
+          "gridPos": {
+            "x": 0,
+            "y": 22,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "expr": "sum(rate(db_errors_total{namespace=~\"$namespace\"}[5m])) * 60",
+              "legendFormat": "db errors"
+            },
+            {
+              "expr": "sum by (reason) (rate(auth_failures_total{namespace=~\"$namespace\"}[5m])) * 60",
+              "legendFormat": "auth: {{reason}}"
+            }
+          ]
+        },
+        {
+          "type": "timeseries",
+          "title": "Pod restarts (15m)",
+          "gridPos": {
+            "x": 12,
+            "y": 22,
+            "w": 12,
+            "h": 7
+          },
+          "targets": [
+            {
+              "expr": "sum by (pod) (increase(kube_pod_container_status_restarts_total{namespace=~\"$namespace\"}[15m]))",
+              "legendFormat": "{{pod}}"
+            }
+          ]
+        }
+      ],
+      "templating": {
+        "list": [
+          {
+            "name": "namespace",
+            "label": "Namespace",
+            "type": "query",
+            "datasource": {
+              "type": "prometheus",
+              "uid": "prometheus"
+            },
+            "query": {
+              "query": "label_values(http_requests_total, namespace)",
+              "refId": "ns"
+            },
+            "definition": "label_values(http_requests_total, namespace)",
+            "refresh": 2,
+            "includeAll": false,
+            "multi": false,
+            "current": {
+              "text": "secureship-dev",
+              "value": "secureship-dev"
+            }
+          }
+        ]
+      }
     }

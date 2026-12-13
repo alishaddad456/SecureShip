@@ -30,6 +30,7 @@ export const options = {
 const destinations = ['Riyadh', 'Jeddah', 'Dammam', 'Dubai', 'Abu Dhabi', 'Sharjah'];
 
 export default function () {
+  // Every /api/v1 endpoint needs a token now. API_TOKEN (read+write) is used for all calls.
   const headers = { 'Content-Type': 'application/json' };
   if (TOKEN) headers.Authorization = `Bearer ${TOKEN}`;
 
@@ -38,9 +39,15 @@ export default function () {
     { headers, tags: { name: 'create' } });
   check(create, { 'created 201': (r) => r.status === 201 });
 
-  // The demo keeps data in each pod's memory, so a GET by id may land on another
-  // replica. We load-test the list endpoint instead (stretch goal: add PostgreSQL).
-  const list = http.get(`${BASE}/api/v1/shipments`, { tags: { name: 'list' } });
+  // All replicas share one PostgreSQL database, so reading the shipment back works even
+  // when the load balancer sends this request to a different pod.
+  if (create.status === 201) {
+    const id = create.json('id');
+    const get = http.get(`${BASE}/api/v1/shipments/${id}`, { headers, tags: { name: 'get' } });
+    check(get, { 'get 200 (shared database)': (r) => r.status === 200 });
+  }
+
+  const list = http.get(`${BASE}/api/v1/shipments?limit=20`, { headers, tags: { name: 'list' } });
   check(list, { 'list 200': (r) => r.status === 200 });
 
   check(http.get(`${BASE}/readyz`, { tags: { name: 'ready' } }), { 'ready 200': (r) => r.status === 200 });

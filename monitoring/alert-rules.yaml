@@ -10,28 +10,36 @@ spec:
       rules:
         - alert: SecureShipHighErrorRate
           expr: |
-            sum(rate(http_requests_total{status=~"5.."}[5m]))
-              / sum(rate(http_requests_total[5m])) > 0.05
+            sum by (namespace) (rate(http_requests_total{status=~"5.."}[5m]))
+              / sum by (namespace) (rate(http_requests_total[5m])) > 0.05
           for: 5m
           labels: { severity: critical }
           annotations:
-            summary: "SecureShip 5xx error rate above 5%"
+            summary: "{{ $labels.namespace }}: 5xx error rate above 5%"
             runbook: "docs/RUNBOOK.md#high-error-rate"
 
         - alert: SecureShipHighLatencyP95
           expr: |
             histogram_quantile(0.95,
-              sum by (le) (rate(http_request_duration_seconds_bucket[5m]))) > 0.5
+              sum by (le, namespace) (rate(http_request_duration_seconds_bucket[5m]))) > 0.5
           for: 10m
           labels: { severity: warning }
           annotations:
-            summary: "p95 latency above 500ms"
+            summary: "{{ $labels.namespace }}: p95 latency above 500ms"
 
         - alert: SecureShipPodCrashLooping
           expr: increase(kube_pod_container_status_restarts_total{namespace=~"secureship.*"}[15m]) > 3
           labels: { severity: critical }
           annotations:
             summary: "Pod {{ $labels.pod }} is restarting repeatedly"
+
+        - alert: SecureShipDatabaseErrors
+          expr: sum by (namespace) (rate(db_errors_total[5m])) > 0
+          for: 5m
+          labels: { severity: critical }
+          annotations:
+            summary: "{{ $labels.namespace }}: the API is getting database errors"
+            runbook: "docs/RUNBOOK.md#database-unavailable"
 
         - alert: SecureShipDown
           expr: absent(up{job=~".*secureship.*"} == 1)

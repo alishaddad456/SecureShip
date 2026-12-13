@@ -19,6 +19,9 @@ prometheus:
       requests: { cpu: 200m, memory: 512Mi }
 
 alertmanager:
+  alertmanagerSpec:
+    # Mounted at /etc/alertmanager/secrets/alertmanager-slack/ (created by `make monitoring-install`)
+    secrets: [alertmanager-slack]
   config:
     route:
       receiver: "null"
@@ -29,8 +32,9 @@ alertmanager:
     receivers:
       - name: "null"
       - name: slack
-        # Create a Slack incoming webhook and put it here (or use a Secret via alertmanagerSpec)
+        # The webhook URL is read from the Secret file, so it is never stored in Git.
+        # Test delivery with: make alert-test
         slack_configs:
-          - api_url: https://hooks.slack.com/services/REPLACE/ME
+          - api_url_file: /etc/alertmanager/secrets/alertmanager-slack/webhook-url
             channel: "#secureship-alerts"
             send_resolved: true
