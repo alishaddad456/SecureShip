@@ -1,33 +1,29 @@
-# Production-like values (EKS - Phase 10)
+# Production-like values: namespace secureship-prod on the same kind cluster.
+# Promotion = copy the tag that passed in dev (values-dev.yaml) into this file in a pull
+# request; Argo CD (manual sync for prod) deploys it after a human approves.
 image:
-  repository: ACCOUNT_ID.dkr.ecr.me-central-1.amazonaws.com/secureship
-  tag: "1.0.0"
-  pullPolicy: Always
+  repository: docker.io/alishaddad1256/secureship
+  tag: "4-a29a300"
+  pullPolicy: IfNotPresent
 env:
   APP_ENV: prod
   LOG_LEVEL: INFO
 ingress:
-  className: alb
-  host: secureship.example.com
-  annotations:
-    alb.ingress.kubernetes.io/scheme: internet-facing
-    alb.ingress.kubernetes.io/target-type: ip
-    alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
-    alb.ingress.kubernetes.io/certificate-arn: arn:aws:acm:REGION:ACCOUNT_ID:certificate/ID
+  host: prod.secureship.local
 autoscaling:
   enabled: true
   minReplicas: 3
-  maxReplicas: 10
+  maxReplicas: 6
+pdb:
+  enabled: true
+  minAvailable: 2
 resources:
-  requests: { cpu: 200m, memory: 256Mi }
-  limits:   { cpu: "1",  memory: 512Mi }
-networkPolicy:
-  ingressNamespaces: [kube-system, monitoring]
+  requests: { cpu: 100m, memory: 128Mi }
+  limits:   { cpu: 500m, memory: 256Mi }
 serviceMonitor:
   enabled: true
 vault:
   enabled: true
-topologySpreadConstraints:
-  - maxSkew: 1
-    topologyKey: topology.kubernetes.io/zone
-    whenUnsatisfiable: DoNotSchedule
+postgresql:
+  enabled: true
+  storage: 2Gi

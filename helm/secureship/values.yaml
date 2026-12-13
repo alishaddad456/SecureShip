@@ -11,13 +11,34 @@ env:
   APP_ENV: dev
   LOG_LEVEL: INFO
 
-# Name of an existing Secret holding API_TOKEN. Ignored when vault.enabled=true.
+# Name of an existing Secret holding API_TOKEN (read+write) and optionally API_READ_TOKEN
+# (read-only). Ignored when vault.enabled=true. Created by `make helm-dev`, never stored in Git.
 existingSecret: secureship-secret
+
+# Shipment data lives in PostgreSQL, shared by every replica (no more in-memory data).
+database:
+  host: ""              # "" = the in-chart PostgreSQL below; or the host of an external database
+  port: 5432
+  name: secureship
+  user: secureship
+  sslmode: prefer       # use "require" for an external/managed database
+  # Existing Secret with key "password". Created by `make db-secret`, never stored in Git.
+  # Mounted as a FILE in the app and in PostgreSQL (not an environment variable).
+  passwordSecret: secureship-db
+
+postgresql:
+  enabled: true
+  image: postgres:16-alpine   # minor-version tag so security patches are picked up
+  storage: 1Gi
+  storageClassName: ""        # "" = cluster default (kind: "standard" = local-path)
+  resources:
+    requests: { cpu: 100m, memory: 128Mi }
+    limits:   { cpu: 500m, memory: 256Mi }
 
 serviceAccount:
   create: true
   name: secureship
-  annotations: {}       # on EKS: eks.amazonaws.com/role-arn for IRSA
+  annotations: {}
 
 service:
   type: ClusterIP
@@ -27,6 +48,8 @@ ingress:
   enabled: true
   className: traefik
   host: secureship.local
+  # Only these paths are routed. /metrics stays internal (Prometheus scrapes it in-cluster).
+  paths: [/api, /healthz, /readyz]
   annotations: {}
   tls: []
 

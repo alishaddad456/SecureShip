@@ -61,6 +61,11 @@ spec:
             capabilities: { drop: ["ALL"] }
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+            - { name: db-password, mountPath: /var/run/secrets/db, readOnly: true }
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: db-password
+          secret:
+            secretName: secureship-db
+            defaultMode: 0440

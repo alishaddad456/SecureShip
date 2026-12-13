@@ -1,0 +1,87 @@
+# PostgreSQL for shipment data (Phase 2 manifests). A StatefulSet, not a Deployment: the
+# database needs a stable identity and its own PersistentVolume that survives restarts.
+# Password: Secret "secureship-db" (created by `make db-secret`, never stored in Git).
+apiVersion: v1
+kind: Service
+metadata:
+  name: secureship-postgresql
+  namespace: secureship
+  labels: { app: secureship-postgresql }
+spec:
+  clusterIP: None
+  selector: { app: secureship-postgresql }
+  ports:
+    - { name: postgres, port: 5432, targetPort: postgres, protocol: TCP }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: secureship-postgresql
+  namespace: secureship
+  labels: { app: secureship-postgresql }
+  annotations:
+    checkov.io/skip1: CKV_K8S_40=Official postgres image runs as its built-in postgres user (UID 70)
+    checkov.io/skip2: CKV_K8S_15=Minor-version tag; kind nodes may run offline, so IfNotPresent
+spec:
+  serviceName: secureship-postgresql
+  replicas: 1
+  selector:
+    matchLabels: { app: secureship-postgresql }
+  template:
+    metadata:
+      labels: { app: secureship-postgresql }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          imagePullPolicy: IfNotPresent
+          args: ["-c", "shared_buffers=32MB", "-c", "max_connections=60"]
+          env:
+            - { name: POSTGRES_USER, value: secureship }
+            - { name: POSTGRES_DB, value: secureship }
+            - { name: POSTGRES_PASSWORD_FILE, value: /var/run/secrets/db/password }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports:
+            - { name: postgres, containerPort: 5432, protocol: TCP }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", "secureship", "-d", "secureship"] }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", "secureship", "-d", "secureship"] }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            requests: { cpu: 100m, memory: 128Mi }
+            limits:   { cpu: 500m, memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+            - { name: db-password, mountPath: /var/run/secrets/db, readOnly: true }
+      volumes:
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+        - name: db-password
+          secret:
+            secretName: secureship-db
+            defaultMode: 0440
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: { storage: 1Gi }

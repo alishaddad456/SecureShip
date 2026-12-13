@@ -20,6 +20,13 @@ spec:
     - ports:                       # DNS
         - { protocol: UDP, port: 53 }
         - { protocol: TCP, port: 53 }
+    - ports:                       # PostgreSQL
+        - { protocol: TCP, port: {{ .Values.database.port }} }
+      {{- if .Values.postgresql.enabled }}
+      to:
+        - podSelector:
+            matchLabels: {{- include "secureship.postgresqlSelectorLabels" . | nindent 14 }}
+      {{- end }}
     {{- if .Values.vault.enabled }}
     - to:                          # Vault agent sidecar -> Vault server
         - namespaceSelector:

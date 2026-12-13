@@ -6,3 +6,11 @@ metadata:
 data:
   APP_ENV: "kind"
   LOG_LEVEL: "INFO"
+  # PostgreSQL (k8s/base/05-postgres.yaml). The password is NOT here: it is the Secret
+  # "secureship-db", mounted as a file at DB_PASSWORD_FILE.
+  DB_HOST: "secureship-postgresql"
+  DB_PORT: "5432"
+  DB_NAME: "secureship"
+  DB_USER: "secureship"
+  DB_SSLMODE: "prefer"
+  DB_PASSWORD_FILE: "/var/run/secrets/db/password"

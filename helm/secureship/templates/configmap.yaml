@@ -7,3 +7,9 @@ data:
   {{- range $k, $v := .Values.env }}
   {{ $k }}: {{ $v | quote }}
   {{- end }}
+  DB_HOST: {{ include "secureship.databaseHost" . | quote }}
+  DB_PORT: {{ .Values.database.port | quote }}
+  DB_NAME: {{ .Values.database.name | quote }}
+  DB_USER: {{ .Values.database.user | quote }}
+  DB_SSLMODE: {{ .Values.database.sslmode | quote }}
+  DB_PASSWORD_FILE: /var/run/secrets/db/password

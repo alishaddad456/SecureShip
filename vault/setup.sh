@@ -4,6 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 NS=vault
+# Namespaces allowed to read the app secret, comma-separated (e.g. secureship-dev,secureship-prod)
 APP_NS=${APP_NS:-secureship-dev}
 v() { kubectl -n $NS exec vault-0 -- "$@"; }
 
@@ -18,7 +19,7 @@ if echo "$STATUS" | grep -q '"initialized": false'; then
     echo "ERROR: Vault reports uninitialised but vault-init.json exists. Not overwriting it." >&2
     exit 1
   fi
-  echo "Initialising Vault (1 key share - lab only; use 5/3 + auto-unseal via AWS KMS in prod)"
+  echo "Initialising Vault (1 key share - lab only; use 5 key shares / threshold 3 + auto-unseal in real production)"
   umask 077
   v vault operator init -key-shares=1 -key-threshold=1 -format=json > vault-init.json.tmp
   mv vault-init.json.tmp vault-init.json
@@ -36,10 +37,16 @@ vt() { kubectl -n $NS exec -i vault-0 -- env VAULT_TOKEN="$ROOT_TOKEN" vault "$@
 
 vt secrets enable -path=secret kv-v2 2>/dev/null || echo "kv-v2 already enabled"
 # Create the app secret only once - re-running this script (e.g. to unseal) must not rotate it
+# API_TOKEN = read+write, API_READ_TOKEN = read-only (see app/app.py for the scopes)
 if vt kv get secret/secureship/app >/dev/null 2>&1; then
   echo "secret/secureship/app already exists - keeping it"
+  # Older setups only had API_TOKEN: add the read-only token without touching the existing one
+  if ! vt kv get -field=API_READ_TOKEN secret/secureship/app >/dev/null 2>&1; then
+    vt kv patch secret/secureship/app API_READ_TOKEN="$(openssl rand -hex 24)" >/dev/null
+    echo "added API_READ_TOKEN"
+  fi
 else
-  vt kv put secret/secureship/app API_TOKEN="$(openssl rand -hex 24)"
+  vt kv put secret/secureship/app API_TOKEN="$(openssl rand -hex 24)" API_READ_TOKEN="$(openssl rand -hex 24)" >/dev/null
 fi
 
 vt auth enable kubernetes 2>/dev/null || echo "kubernetes auth already enabled"
@@ -55,5 +62,7 @@ vt write auth/kubernetes/role/secureship \
 echo
 echo "Done. Enable it the GitOps way: set 'vault: { enabled: true }' in helm/secureship/values-dev.yaml,"
 echo "commit and push - Argo CD rolls it out. (Before Phase 7: helm upgrade ... --set vault.enabled=true)"
-echo "Verify: kubectl -n $APP_NS exec deploy/secureship-dev -c app -- test -s /vault/secrets/app.env && echo OK"
-echo "Rotate: vault kv put secret/secureship/app API_TOKEN=... then delete the app pod: kubectl -n $APP_NS delete pod -l app.kubernetes.io/name=secureship"
+FIRST_NS=${APP_NS%%,*}
+echo "Verify: kubectl -n $FIRST_NS exec deploy/secureship-dev -c app -- test -s /vault/secrets/app.env && echo OK"
+echo "Rotate: vault kv patch secret/secureship/app API_TOKEN=<new> (or API_READ_TOKEN=<new>), then"
+echo "        kubectl -n $FIRST_NS rollout restart deploy  (the agent renders the new value at start)"

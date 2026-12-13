@@ -1,0 +1,107 @@
+{{- if .Values.postgresql.enabled }}
+# PostgreSQL for the shipment data. A StatefulSet (not a Deployment) because the database
+# needs a stable name and its own persistent volume that survives pod restarts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "secureship.fullname" . }}-postgresql
+  labels: {{- include "secureship.postgresqlLabels" . | nindent 4 }}
+spec:
+  clusterIP: None            # headless: stable DNS name for the StatefulSet pod
+  selector: {{- include "secureship.postgresqlSelectorLabels" . | nindent 4 }}
+  ports:
+    - { name: postgres, port: 5432, targetPort: postgres, protocol: TCP }
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "secureship.fullname" . }}-postgresql
+  labels: {{- include "secureship.postgresqlLabels" . | nindent 4 }}
+  annotations:
+    checkov.io/skip1: CKV_K8S_40=Official postgres image runs as its built-in postgres user (UID 70)
+    checkov.io/skip2: CKV_K8S_15=Minor-version tag; kind nodes may run offline, so IfNotPresent
+spec:
+  serviceName: {{ include "secureship.fullname" . }}-postgresql
+  replicas: 1
+  selector:
+    matchLabels: {{- include "secureship.postgresqlSelectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels: {{- include "secureship.postgresqlLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70          # "postgres" user in the alpine image
+        runAsGroup: 70
+        fsGroup: 70
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: postgres
+          image: {{ .Values.postgresql.image | quote }}
+          imagePullPolicy: IfNotPresent
+          args: ["-c", "shared_buffers=32MB", "-c", "max_connections=60"]
+          env:
+            - { name: POSTGRES_USER, value: {{ .Values.database.user | quote }} }
+            - { name: POSTGRES_DB, value: {{ .Values.database.name | quote }} }
+            - { name: POSTGRES_PASSWORD_FILE, value: /var/run/secrets/db/password }
+            - { name: PGDATA, value: /var/lib/postgresql/data/pgdata }
+          ports:
+            - { name: postgres, containerPort: 5432, protocol: TCP }
+          readinessProbe:
+            exec: { command: ["pg_isready", "-U", {{ .Values.database.user | quote }}, "-d", {{ .Values.database.name | quote }}] }
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            exec: { command: ["pg_isready", "-U", {{ .Values.database.user | quote }}, "-d", {{ .Values.database.name | quote }}] }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources: {{- toYaml .Values.postgresql.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          volumeMounts:
+            - { name: data, mountPath: /var/lib/postgresql/data }
+            - { name: run, mountPath: /var/run/postgresql }
+            - { name: tmp, mountPath: /tmp }
+            - { name: db-password, mountPath: /var/run/secrets/db, readOnly: true }
+      volumes:
+        - { name: run, emptyDir: {} }
+        - { name: tmp, emptyDir: {} }
+        - name: db-password
+          secret:
+            secretName: {{ .Values.database.passwordSecret }}
+            defaultMode: 0440
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        {{- with .Values.postgresql.storageClassName }}
+        storageClassName: {{ . }}
+        {{- end }}
+        resources:
+          requests: { storage: {{ .Values.postgresql.storage }} }
+{{- if .Values.networkPolicy.enabled }}
+---
+# Only the SecureShip app pods may connect to the database; the database may connect to nothing.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "secureship.fullname" . }}-postgresql
+  labels: {{- include "secureship.postgresqlLabels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels: {{- include "secureship.postgresqlSelectorLabels" . | nindent 6 }}
+  policyTypes: [Ingress, Egress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {{- include "secureship.selectorLabels" . | nindent 14 }}
+      ports:
+        - { protocol: TCP, port: 5432 }
+  egress: []
+{{- end }}
+{{- end }}

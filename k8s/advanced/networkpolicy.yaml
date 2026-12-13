@@ -42,3 +42,37 @@ spec:
             matchLabels: { kubernetes.io/metadata.name: monitoring }
       ports:
         - { protocol: TCP, port: 8080 }
+---
+# App -> PostgreSQL only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-app-to-postgres
+  namespace: secureship
+spec:
+  podSelector:
+    matchLabels: { app: secureship }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: secureship-postgresql }
+      ports:
+        - { protocol: TCP, port: 5432 }
+---
+# PostgreSQL accepts connections only from the app (default-deny covers everything else)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-from-app
+  namespace: secureship
+spec:
+  podSelector:
+    matchLabels: { app: secureship-postgresql }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: secureship }
+      ports:
+        - { protocol: TCP, port: 5432 }

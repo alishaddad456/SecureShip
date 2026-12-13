@@ -34,6 +34,7 @@ spec:
         vault.hashicorp.com/agent-inject-template-app.env: |
           {{`{{- with secret "`}}{{ .Values.vault.secretPath }}{{`" -}}
           export API_TOKEN="{{ .Data.data.API_TOKEN }}"
+          {{ with .Data.data.API_READ_TOKEN }}export API_READ_TOKEN="{{ . }}"{{ end }}
           {{- end }}`}}
         {{- end }}
     spec:
@@ -56,7 +57,7 @@ spec:
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: {{ .Values.image.pullPolicy }}
           {{- if .Values.vault.enabled }}
-          command: ["sh", "-c", ". /vault/secrets/app.env && exec gunicorn --bind 0.0.0.0:8080 --workers 1 --threads 8 --access-logfile - app:app"]
+          command: ["sh", "-c", ". /vault/secrets/app.env && exec /app/entrypoint.sh"]
           {{- end }}
           ports:
             - { name: http, containerPort: 8080, protocol: TCP }
@@ -64,9 +65,10 @@ spec:
             - configMapRef:
                 name: {{ include "secureship.fullname" . }}
             {{- if and (not .Values.vault.enabled) .Values.existingSecret }}
+            # NOT optional: a missing Secret must stop the pod with a clear error
+            # (CreateContainerConfigError) instead of starting without credentials.
             - secretRef:
                 name: {{ .Values.existingSecret }}
-                optional: true
             {{- end }}
           env:
             - name: APP_VERSION
@@ -87,9 +89,14 @@ spec:
           securityContext: {{- toYaml .Values.securityContext | nindent 12 }}
           volumeMounts:
             - { name: tmp, mountPath: /tmp }
+            - { name: db-password, mountPath: /var/run/secrets/db, readOnly: true }
       volumes:
         - name: tmp
           emptyDir: {}
+        - name: db-password
+          secret:
+            secretName: {{ .Values.database.passwordSecret }}
+            defaultMode: 0440
       {{- with .Values.nodeSelector }}
       nodeSelector: {{- toYaml . | nindent 8 }}
       {{- end }}
