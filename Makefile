@@ -25,17 +25,7 @@ run: ## Run the app locally in Docker on :8080
 build: ## Build the container image
 	docker build -t $(IMAGE) app/
 
-## ---------- Phase 1: Ansible ----------
-ansible-deps: ## Install Ansible collections
-	cd ansible && ansible-galaxy collection install -r requirements.yml
-
-ansible-check: ## Dry-run the playbook
-	cd ansible && ansible-playbook site.yml --check --diff
-
-ansible-apply: ## Apply the playbook
-	cd ansible && ansible-playbook site.yml
-
-## ---------- Phase 2/3: Kubernetes ----------
+## ---------- Phase 1/2: Kubernetes ----------
 kind-up: ## Create a 3-node kind cluster with Calico (NetworkPolicy support)
 	kind create cluster --config k8s/kind-config.yaml
 	kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/$(CALICO_VERSION)/manifests/calico.yaml
@@ -67,12 +57,12 @@ secrets: ## Create app + database secrets in all namespaces (safe to re-run)
 	$(call ensure_secrets,$(PROD_NS))
 	@echo "Secrets ready in $(NS), $(DEV_NS) and $(PROD_NS)."
 
-k8s-base: kind-load ## Phase 2: deploy raw manifests (app + PostgreSQL)
+k8s-base: kind-load ## Phase 1: deploy raw manifests (app + PostgreSQL)
 	kubectl apply -f k8s/base/00-namespace.yaml -f k8s/base/01-configmap.yaml
 	$(call ensure_secrets,$(NS))
 	kubectl apply -f k8s/base/05-postgres.yaml
 	kubectl -n $(NS) rollout status statefulset/secureship-postgresql --timeout=300s
-	@# Upgrade case: if Phase 3's default-deny already exists, apply the DB rules first or the app can't reach PostgreSQL
+	@# Upgrade case: if Phase 2's default-deny already exists, apply the DB rules first or the app can't reach PostgreSQL
 	kubectl -n $(NS) get networkpolicy default-deny-all >/dev/null 2>&1 && kubectl apply -f k8s/advanced/networkpolicy.yaml || true
 	kubectl apply -f k8s/base/03-deployment.yaml -f k8s/base/04-service.yaml
 	kubectl -n $(NS) rollout status deploy/secureship --timeout=300s
@@ -86,10 +76,10 @@ ingress-install: ## Install Traefik ingress controller
 	helm repo add traefik https://traefik.github.io/charts >/dev/null; helm repo update >/dev/null
 	helm upgrade --install traefik traefik/traefik -n traefik --create-namespace -f k8s/traefik-values.yaml --wait
 
-k8s-advanced: k8s-base ingress-install metrics-server ## Phase 3: ingress, RBAC, netpol, HPA, quotas
+k8s-advanced: k8s-base ingress-install metrics-server ## Phase 2: ingress, RBAC, netpol, HPA, quotas
 	kubectl apply -f k8s/advanced/
 
-## ---------- Phase 4: Helm ----------
+## ---------- Phase 3: Helm ----------
 helm-lint: ## Lint and render the chart
 	helm lint helm/secureship -f helm/secureship/values-dev.yaml
 	helm template secureship helm/secureship -f helm/secureship/values-dev.yaml > /dev/null && echo "render OK"
@@ -99,16 +89,16 @@ helm-dev: kind-load ## Install chart into the dev namespace
 	helm upgrade --install secureship helm/secureship -n $(DEV_NS) \
 	  -f helm/secureship/values.yaml -f helm/secureship/values-dev.yaml --wait
 
-## ---------- Phase 5: DevSecOps ----------
+## ---------- Phase 4: DevSecOps ----------
 scan: ## Run all security scanners (gitleaks, semgrep, trivy, checkov) - same as Jenkins
 	bash security/scan.sh $(IMAGE)
 
-## ---------- Phase 6: CI/CD ----------
+## ---------- Phase 5: CI/CD ----------
 jenkins-up: ## Start local Jenkins on http://localhost:8081
 	DOCKER_GID=$$(getent group docker | cut -d: -f3) docker compose -f jenkins/docker-compose.yml up -d --build
 	@echo "Admin password:"; sleep 20; docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 
-## ---------- Phase 7: GitOps ----------
+## ---------- Phase 6: GitOps ----------
 argocd-install: ## Install Argo CD and the SecureShip apps
 	kubectl create ns argocd --dry-run=client -o yaml | kubectl apply -f -
 	kubectl apply -n argocd --server-side -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
@@ -117,7 +107,7 @@ argocd-install: ## Install Argo CD and the SecureShip apps
 	@echo "UI: kubectl -n argocd port-forward svc/argocd-server 8443:443  (user: admin)"
 	@echo -n "Password: "; kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d; echo
 
-## ---------- Phase 8: Monitoring ----------
+## ---------- Phase 7: Monitoring ----------
 monitoring-install: ## Install Prometheus + Grafana + alert rules + dashboard
 	kubectl create ns monitoring --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 	@# Slack webhook for Alertmanager, stored as a Secret (never in Git): SLACK_WEBHOOK_URL=https://hooks.slack.com/... make monitoring-install
@@ -134,7 +124,7 @@ monitoring-install: ## Install Prometheus + Grafana + alert rules + dashboard
 	@echo "Grafana: kubectl -n monitoring port-forward svc/kube-prometheus-stack-grafana 3000:80"
 	@echo -n "Password: "; kubectl -n monitoring get secret kube-prometheus-stack-grafana -o jsonpath='{.data.admin-password}' | base64 -d; echo
 
-## ---------- Phase 9: Vault ----------
+## ---------- Phase 8: Vault ----------
 vault-install: ## Install Vault and configure Kubernetes auth + app secret
 	helm repo add hashicorp https://helm.releases.hashicorp.com >/dev/null; helm repo update >/dev/null
 	helm upgrade --install vault hashicorp/vault -n vault --create-namespace -f vault/values.yaml
@@ -146,7 +136,7 @@ alert-test: ## Send a test critical alert to Alertmanager (checks Slack delivery
 	  --alertmanager.url=http://localhost:9093
 	@echo "Check the Slack channel within ~1 minute."
 
-## ---------- Phase 10: SRE ----------
+## ---------- Phase 9: SRE ----------
 loadtest: ## Run the k6 load test against dev.secureship.local
 	k6 run sre/k6/load-test.js
 
@@ -156,6 +146,6 @@ chaos-pods: ## Kill random pods while load test runs
 ## ---------- everything local ----------
 all-local: validate test kind-up helm-dev k8s-advanced monitoring-install argocd-install ## Full local stack
 
-.PHONY: help validate test run build ansible-deps ansible-check ansible-apply kind-up kind-down kind-load \
+.PHONY: help validate test run build kind-up kind-down kind-load \
 	k8s-base metrics-server ingress-install k8s-advanced helm-lint helm-dev scan jenkins-up argocd-install \
 	monitoring-install vault-install alert-test secrets loadtest chaos-pods all-local

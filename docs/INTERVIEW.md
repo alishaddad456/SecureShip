@@ -11,11 +11,11 @@ Answer with **your project** as the example. Short model answers are given; expa
 > the SLO (24% errors), with two replicas and a PDB it held (0.28%). I rebuilt the cluster from Git
 > in 42 seconds and wrote a blameless post-mortem for a real memory-pressure incident."
 
-## Linux & Ansible
-1. **What makes an Ansible playbook idempotent?** Modules describe desired state; re-running changes nothing. I proved it with `changed=0` on the second run.
-2. **Handlers?** Tasks triggered by `notify`, run once at the end – e.g. restart sshd only if config changed.
-3. **How did you harden servers?** Key-only SSH, no root login, UFW default-deny, fail2ban, unattended upgrades, auditd, sysctl hardening.
-4. **Ansible vs Helm/Kubernetes?** Ansible configures servers (packages, users, SSH); Helm and Kubernetes manage what runs inside the cluster.
+## Linux
+1. **A pod won't start – where do you look?** `kubectl describe pod` (events: image pull, probes, scheduling), then `kubectl logs` (and `--previous` after a restart). Example: my app kept restarting because a default-deny NetworkPolicy blocked port 5432 – the logs showed it waiting for the database.
+2. **How do you find what is using a port?** `ss -tlnp | grep 8080` – Jenkins ran on 8081 because 8080 was already taken.
+3. **Why does the image run as UID 10001?** If an attacker breaks into the app they are not root; with a read-only root filesystem and dropped capabilities they can change very little.
+4. **What happens when Kubernetes stops a pod?** It sends SIGTERM, waits up to the grace period, then SIGKILL. My preStop sleep gives the Service time to stop sending traffic first.
 
 ## Docker
 5. **Why multi-stage builds?** Smaller image, no build tools in runtime → fewer CVEs.
@@ -43,7 +43,7 @@ Answer with **your project** as the example. Short model answers are given; expa
 21. **What is shift-left?** Find issues in the pipeline, not in production.
 22. **SAST vs DAST vs SCA?** Code (Semgrep) vs running app (e.g. OWASP ZAP) vs dependencies (Trivy). One tool per job: gitleaks = secrets, Semgrep = code, Trivy = dependencies + image, Checkov = config.
 23. **What is an SBOM and why care?** Inventory of components – answer "are we affected by CVE-X?" in minutes.
-24. **Give an example of a gate catching something.** (Use your Phase 5 screenshots.)
+24. **Give an example of a gate catching something.** (Use your Phase 4 screenshots.)
 25. **What would you do about a CRITICAL CVE without a fix?** Assess exploitability, mitigate, document an exception with expiry, monitor.
 26. **Pod Security Standards?** privileged / baseline / restricted – my namespace enforces restricted.
 
@@ -63,7 +63,7 @@ Answer with **your project** as the example. Short model answers are given; expa
 35. **Why burn-rate alerts instead of "error rate > X"?** Fewer false pages, faster detection of real budget loss.
 36. **RPO vs RTO?** Data loss tolerated vs time to restore; my GitOps rebuild drill measured RTO = 42 s. Database backups (pg_dump to a volume) are the next step for RPO.
 37. **Describe a blameless post-mortem.**
-38. **Toil – what is it and how did you reduce it?** Manual repetitive work → Makefile, Ansible, GitOps.
+38. **Toil – what is it and how did you reduce it?** Manual repetitive work → Makefile targets, Jenkins pipeline, GitOps.
 
 ## Data & API security
 39. **Why did you replace the in-memory store with PostgreSQL?** Each pod had its own copy: a restart lost data and a shipment created on pod A was 404 on pod B. Now all replicas share one database.

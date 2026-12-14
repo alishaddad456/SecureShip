@@ -1,4 +1,4 @@
-# Local Jenkins for Phase 6:  docker compose -f jenkins/docker-compose.yml up -d --build
+# Local Jenkins for Phase 5:  docker compose -f jenkins/docker-compose.yml up -d --build
 # Initial admin password:     docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
 #
 # SECURITY NOTE: mounting docker.sock gives Jenkins root-equivalent access to this host.

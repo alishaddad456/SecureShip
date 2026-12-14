@@ -1,4 +1,4 @@
-// Phase 6 - SecureShip CI/CD pipeline
+// Phase 5 - SecureShip CI/CD pipeline
 // Checkout -> Unit tests -> Security gates -> Build -> Image scan + SBOM -> Push
 //   -> GitOps bump (Argo CD deploys to dev) -> Verify dev runs the new version
 //

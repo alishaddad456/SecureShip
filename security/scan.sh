@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 5 - run every security scanner locally (the same checks Jenkins runs).
+# Phase 4 - run every security scanner locally (the same checks Jenkins runs).
 # Usage: security/scan.sh [image]      e.g. security/scan.sh secureship:local
 # Exit codes: 0 = every scan ran and passed, 1 = a scan found problems or failed to run,
 #             2 = a required scanner is not installed (nothing was scanned).
@@ -14,7 +14,7 @@ for tool in gitleaks semgrep trivy checkov docker; do
 done
 if [ ${#missing[@]} -gt 0 ]; then
   echo "ERROR: required tools not installed: ${missing[*]}" >&2
-  echo "Install them (see docs/ROADMAP.md, Phase 5) or use the Jenkins pipeline, which runs them in containers." >&2
+  echo "Install them (see docs/ROADMAP.md, Phase 4) or use the Jenkins pipeline, which runs them in containers." >&2
   exit 2
 fi
 

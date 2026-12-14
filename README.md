@@ -64,17 +64,16 @@ More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 |---|---|---|
 | `app/` | 0 | Flask API, SQLAlchemy models, Alembic migrations, 50 tests, hardened multi-stage Dockerfile |
 | `scripts/validate-env.sh` | 0 | Checks every tool on the Kali control machine |
-| `ansible/` | 1 | Inventory, `site.yml`, roles: `common`, `security_baseline` (SSH, UFW, fail2ban, auditd), `docker` |
-| `k8s/base/` | 2 | Namespace (Pod Security `restricted`), ConfigMap, Deployment, Service, PostgreSQL StatefulSet |
-| `k8s/advanced/` | 3 | Traefik Ingress, RBAC, default-deny NetworkPolicies, HPA + PDB, ResourceQuota/LimitRange |
-| `helm/secureship/` | 4 | Chart with dev/prod values, PostgreSQL, HPA, PDB, NetworkPolicies, ServiceMonitor, Vault annotations |
-| `security/` | 5 | `scan.sh` (same gates as Jenkins), custom Semgrep rules, Checkov config |
-| `Jenkinsfile`, `ci/`, `jenkins/` | 6 | Pipeline, isolated tool runner, local Jenkins (Docker Compose) |
-| `gitops/argocd/` | 7 | AppProject, auto-sync dev app, manual-sync prod app |
-| `monitoring/` | 8 | kube-prometheus-stack values, alert rules, Golden Signals dashboard (per namespace) |
-| `vault/` | 9 | Vault Helm values, least-privilege policy, init/unseal/K8s-auth script |
-| `sre/` | 10 | SLOs, burn-rate alerts, k6 load test, chaos experiments + results, DR runbook |
-| `docs/` | 11 | Roadmap, architecture, runbook, interview questions, post-mortem, [audit](docs/AUDIT.md) |
+| `k8s/base/` | 1 | Namespace (Pod Security `restricted`), ConfigMap, Deployment, Service, PostgreSQL StatefulSet |
+| `k8s/advanced/` | 2 | Traefik Ingress, RBAC, default-deny NetworkPolicies, HPA + PDB, ResourceQuota/LimitRange |
+| `helm/secureship/` | 3 | Chart with dev/prod values, PostgreSQL, HPA, PDB, NetworkPolicies, ServiceMonitor, Vault annotations |
+| `security/` | 4 | `scan.sh` (same gates as Jenkins), custom Semgrep rules, Checkov config |
+| `Jenkinsfile`, `ci/`, `jenkins/` | 5 | Pipeline, isolated tool runner, local Jenkins (Docker Compose) |
+| `gitops/argocd/` | 6 | AppProject, auto-sync dev app, manual-sync prod app |
+| `monitoring/` | 7 | kube-prometheus-stack values, alert rules, Golden Signals dashboard (per namespace) |
+| `vault/` | 8 | Vault Helm values, least-privilege policy, init/unseal/K8s-auth script |
+| `sre/` | 9 | SLOs, burn-rate alerts, k6 load test, chaos experiments + results, DR runbook |
+| `docs/` | 10 | Roadmap, architecture, runbook, interview questions, post-mortem, [audit](docs/AUDIT.md) |
 
 ## Quick start (local, free)
 ```bash
@@ -96,17 +95,16 @@ Each phase is documented in **[docs/ROADMAP.md](docs/ROADMAP.md)** with goals, c
 | # | Phase | Status |
 |---|---|---|
 | 0 | Preparation | ✅ |
-| 1 | Ansible Automation | ☐ |
-| 2 | Kubernetes Fundamentals | ✅ |
-| 3 | Advanced Kubernetes | ✅ |
-| 4 | Helm | ✅ |
-| 5 | DevSecOps Security | ✅ |
-| 6 | CI/CD Pipeline | ✅ |
-| 7 | GitOps with Argo CD | ✅ |
-| 8 | Monitoring & Observability | ✅ |
-| 9 | Secrets Management | ✅ |
-| 10 | SRE & Reliability Engineering | ✅ |
-| 11 | Portfolio & Interview Preparation | ✅ |
+| 1 | Kubernetes Fundamentals | ✅ |
+| 2 | Advanced Kubernetes | ✅ |
+| 3 | Helm | ✅ |
+| 4 | DevSecOps Security | ✅ |
+| 5 | CI/CD Pipeline | ✅ |
+| 6 | GitOps with Argo CD | ✅ |
+| 7 | Monitoring & Observability | ✅ |
+| 8 | Secrets Management | ✅ |
+| 9 | SRE & Reliability Engineering | ✅ |
+| 10 | Portfolio & Interview Preparation | ✅ |
 
 ## Security highlights
 - API: authentication on every endpoint, read/write scopes, fail-closed when no token is configured, constant-time token checks

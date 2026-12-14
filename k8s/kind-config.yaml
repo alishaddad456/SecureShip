@@ -3,7 +3,7 @@ kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 name: secureship
 networking:
-  # Disable kindnet so we can install Calico, which enforces NetworkPolicies (Phase 3)
+  # Disable kindnet so we can install Calico, which enforces NetworkPolicies (Phase 2)
   disableDefaultCNI: true
   podSubnet: 192.168.0.0/16
 nodes:

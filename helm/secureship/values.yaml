@@ -2,7 +2,7 @@ replicaCount: 2
 
 image:
   repository: secureship
-  tag: local            # Jenkins updates this per build (Phase 6/7)
+  tag: local            # Jenkins updates this per build (Phase 5/6)
   pullPolicy: IfNotPresent
 
 imagePullSecrets: []
@@ -72,11 +72,11 @@ networkPolicy:
   ingressNamespaces: [traefik, monitoring]
 
 serviceMonitor:
-  enabled: false        # set true once kube-prometheus-stack is installed (Phase 8)
+  enabled: false        # set true once kube-prometheus-stack is installed (Phase 7)
   interval: 15s
 
 vault:
-  enabled: false        # Phase 9
+  enabled: false        # Phase 8
   role: secureship
   secretPath: secret/data/secureship/app
 

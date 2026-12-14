@@ -12,7 +12,7 @@ Suggested pace: 1 phase per week alongside job applications (~3 months total).
 
 **Do**
 ```bash
-sudo apt update && sudo apt install -y git docker.io ansible python3-venv pipx make
+sudo apt update && sudo apt install -y git docker.io python3-venv pipx make
 sudo usermod -aG docker $USER && newgrp docker
 ssh-keygen -t ed25519 -C "you@example.com"
 git init && git add . && git commit -m "chore: initial SecureShip skeleton"
@@ -27,22 +27,7 @@ make test && make build && make run      # curl localhost:8080/healthz
 
 ---
 
-## Phase 1 – Ansible Automation
-**Goal:** configure Linux servers repeatably and securely.
-
-**Do**
-1. Create 1–2 Ubuntu VMs (VirtualBox/Multipass) and add them to `ansible/inventory/hosts.ini`.
-2. `ssh-copy-id ubuntu@VM_IP`, then `ansible all -m ping`.
-3. `make ansible-deps && make ansible-check` then `make ansible-apply`.
-4. Run it **again** – it must report `changed=0` (idempotency).
-5. Verify: `ssh root@VM` refused · `sudo ufw status` · `sudo fail2ban-client status sshd` · `docker run hello-world`.
-
-**Stretch:** add `ansible-lint`; encrypt a var with `ansible-vault`; add a `molecule` test.
-**Done when:** ☐ second run `changed=0` ☐ root/password SSH disabled ☐ Docker installed by the role
-
----
-
-## Phase 2 – Kubernetes Fundamentals
+## Phase 1 – Kubernetes Fundamentals
 **Goal:** understand the core objects by deploying them by hand.
 
 **Do**
@@ -63,7 +48,7 @@ Experiments (write down what you observe):
 
 ---
 
-## Phase 3 – Advanced Kubernetes
+## Phase 2 – Advanced Kubernetes
 **Goal:** production features: routing, isolation, limits, scaling, storage.
 
 **Do**
@@ -85,7 +70,7 @@ kubectl -n secureship delete pod secureship-postgresql-0     # data survives: li
 
 ---
 
-## Phase 4 – Helm
+## Phase 3 – Helm
 **Goal:** package the app once, deploy to many environments.
 
 **Do**
@@ -101,7 +86,7 @@ helm -n secureship-dev rollback secureship 1
 
 ---
 
-## Phase 5 – DevSecOps Security
+## Phase 4 – DevSecOps Security
 **Goal:** shift security left and prove the gates work.
 
 **Do**
@@ -116,7 +101,7 @@ helm -n secureship-dev rollback secureship 1
 
 ---
 
-## Phase 6 – CI/CD Pipeline
+## Phase 5 – CI/CD Pipeline
 **Goal:** every push is tested, scanned, built and published automatically.
 
 **Do**
@@ -130,7 +115,7 @@ helm -n secureship-dev rollback secureship 1
 
 ---
 
-## Phase 7 – GitOps with Argo CD
+## Phase 6 – GitOps with Argo CD
 **Goal:** Git is the single source of truth; the cluster converges to it.
 
 From this phase on, **Git is the only way to change `secureship-dev`**. Argo CD's self-heal
@@ -151,7 +136,7 @@ kubectl -n argocd port-forward svc/argocd-server 8443:443   # https://localhost:
 
 ---
 
-## Phase 8 – Monitoring & Observability
+## Phase 7 – Monitoring & Observability
 **Goal:** see the four golden signals and get alerted before users complain.
 
 **Do**
@@ -170,7 +155,7 @@ kubectl -n monitoring port-forward svc/kube-prometheus-stack-prometheus 9090:909
 
 ---
 
-## Phase 9 – Secrets Management
+## Phase 8 – Secrets Management
 **Goal:** no secret lives in Git or in plain Kubernetes Secrets.
 
 **Do**
@@ -188,7 +173,7 @@ kubectl -n secureship-dev get pod -l app.kubernetes.io/name=secureship -o jsonpa
 
 ---
 
-## Phase 10 – SRE & Reliability Engineering
+## Phase 9 – SRE & Reliability Engineering
 **Goal:** define reliability with numbers and prove the system meets them.
 
 **Do** (read `sre/SLO.md` first)
@@ -203,7 +188,7 @@ kubectl -n secureship-dev get pod -l app.kubernetes.io/name=secureship -o jsonpa
 
 ---
 
-## Phase 11 – Portfolio & Interview Preparation
+## Phase 10 – Portfolio & Interview Preparation
 **Goal:** turn the work into something a recruiter understands in 60 seconds.
 
 **Do**

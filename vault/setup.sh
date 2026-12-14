@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Phase 9 - initialise, unseal and configure Vault for SecureShip.
+# Phase 8 - initialise, unseal and configure Vault for SecureShip.
 # Run after:  make vault-install
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -61,7 +61,7 @@ vt write auth/kubernetes/role/secureship \
 
 echo
 echo "Done. Enable it the GitOps way: set 'vault: { enabled: true }' in helm/secureship/values-dev.yaml,"
-echo "commit and push - Argo CD rolls it out. (Before Phase 7: helm upgrade ... --set vault.enabled=true)"
+echo "commit and push - Argo CD rolls it out. (Before Phase 6: helm upgrade ... --set vault.enabled=true)"
 FIRST_NS=${APP_NS%%,*}
 echo "Verify: kubectl -n $FIRST_NS exec deploy/secureship-dev -c app -- test -s /vault/secrets/app.env && echo OK"
 echo "Rotate: vault kv patch secret/secureship/app API_TOKEN=<new> (or API_READ_TOKEN=<new>), then"

@@ -1,4 +1,4 @@
-# PostgreSQL for shipment data (Phase 2 manifests). A StatefulSet, not a Deployment: the
+# PostgreSQL for shipment data (Phase 1 manifests). A StatefulSet, not a Deployment: the
 # database needs a stable identity and its own PersistentVolume that survives restarts.
 # Password: Secret "secureship-db" (created by `make db-secret`, never stored in Git).
 apiVersion: v1
