@@ -55,10 +55,14 @@ def test_migrations_upgrade_and_downgrade(tmp_path, monkeypatch):
     url = f"sqlite+pysqlite:///{tmp_path}/m.db"
     cfg = _alembic(url, monkeypatch)
     command.upgrade(cfg, "head")
-    tables = inspect(db.make_engine(url)).get_table_names()
-    assert {"shipments", "shipment_events", "alembic_version"} <= set(tables)
-    command.downgrade(cfg, "base")
-    assert set(inspect(db.make_engine(url)).get_table_names()) == {"alembic_version"}
+    eng = db.make_engine(url)
+    try:
+        assert {"shipments", "shipment_events", "alembic_version"} <= set(inspect(eng).get_table_names())
+        command.downgrade(cfg, "base")
+        eng.dispose()  # drop cached table info before checking again
+        assert set(inspect(eng).get_table_names()) == {"alembic_version"}
+    finally:
+        eng.dispose()
 
 
 def test_wait_for_db_gives_up(monkeypatch):
@@ -81,6 +85,8 @@ def test_postgres_two_replicas_share_data(monkeypatch):
     db.set_engine(pod_b)
     with db.session() as s:
         assert s.get(db.Shipment, sid).destination == "Riyadh"
+    pod_a.dispose()
+    pod_b.dispose()
     command.upgrade(_alembic(url, monkeypatch), "head")  # second run is a no-op (idempotent)
 
 
