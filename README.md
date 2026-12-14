@@ -117,15 +117,16 @@ Each phase is documented in **[docs/ROADMAP.md](docs/ROADMAP.md)** with goals, c
 - Secrets in Vault (Kubernetes auth, read-only policy) or mounted Secret files – never in Git, never in the image
 
 ## Results (measured on kind, 3 nodes)
-> Measured on 2026-12-05, before PostgreSQL and the read/write tokens were added (see [docs/AUDIT.md](docs/AUDIT.md)). Re-run `make loadtest` and the chaos tests to refresh them.
+> Re-measured on 2026-12-14 with PostgreSQL and read/write tokens. Older numbers (in-memory app) are kept in [sre/chaos/RESULTS.md](sre/chaos/RESULTS.md).
 
 | Area | Result |
 |---|---|
 | CI/CD | Jenkins: secrets, SAST, SCA, IaC, image scan, SBOM, push, GitOps bump - all gated |
 | GitOps | Argo CD auto-sync; manual drift self-healed in ~1s |
+| API | 401 without token, 403 for read token on writes, data survives pod restarts (checked on the cluster) |
 | Secrets | Vault Agent injection, Kubernetes auth, least-privilege policy, rotation without rebuild |
-| Load test | 20 VUs, 114 req/s, p95 106 ms, 0.00% errors |
-| Chaos | 1 replica: 24% errors (SLO broken); 2 replicas + PDB: 0.28% (SLO met) - see [RESULTS](sre/chaos/RESULTS.md) |
+| Load test | 20 VUs, 103 req/s, p95 172 ms, 0.00% errors (each request writes/reads PostgreSQL) |
+| Chaos | 4 pods killed under load: 2 replicas + PDB + preStop = **0 errors** of 1780 (p95 16 ms); 1 replica = 24% errors (in-memory run) - see [RESULTS](sre/chaos/RESULTS.md) |
 | DR | Cluster rebuilt from Git, RTO 42s |
 | Post-mortem | [Memory-pressure incident](docs/postmortems/2026-12-05-memory-pressure.md) |
 
