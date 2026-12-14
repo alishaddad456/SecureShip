@@ -72,6 +72,8 @@ k8s-base: kind-load ## Phase 2: deploy raw manifests (app + PostgreSQL)
 	$(call ensure_secrets,$(NS))
 	kubectl apply -f k8s/base/05-postgres.yaml
 	kubectl -n $(NS) rollout status statefulset/secureship-postgresql --timeout=300s
+	@# Upgrade case: if Phase 3's default-deny already exists, apply the DB rules first or the app can't reach PostgreSQL
+	kubectl -n $(NS) get networkpolicy default-deny-all >/dev/null 2>&1 && kubectl apply -f k8s/advanced/networkpolicy.yaml || true
 	kubectl apply -f k8s/base/03-deployment.yaml -f k8s/base/04-service.yaml
 	kubectl -n $(NS) rollout status deploy/secureship --timeout=300s
 
